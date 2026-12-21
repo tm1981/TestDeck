@@ -69,7 +69,10 @@ free port from 5173).
 - Git repo on branch `main`, restarted 2026-12-21 as a single clean
   commit for publishing (no real app names, PLAN.md/TODO.md untracked).
   The earlier private history is kept in the bare repo
-  `C:\dev\TestDeck-private-history.git` — never push that one. No remote yet.
+  `C:\dev\TestDeck-private-history.git` — never push that one.
+- Public on GitHub: https://github.com/tm1981/TestDeck (`origin`, MIT).
+  Everything pushed there is public: never commit real project data,
+  `.env`, or database files.
 - Ignored: `node_modules`, `dist`, `.data`, `*.db`, `.env`, `*.tsbuildinfo`.
   The live database is never committed.
 - `.gitattributes` forces LF line endings (`* text=auto eol=lf`) because
@@ -84,8 +87,8 @@ free port from 5173).
 2. **Verify Docker on a Docker host** — `docker compose up --build`
    (no Docker on the dev machine; the compose file requires
    `ADMIN_PASSWORD` in `.env`).
-3. **No git remote** — the repo is local only; add a remote and push
-   (`git remote add origin <url>`, `git push -u origin main`) to back it up.
+3. Optional: enable private vulnerability reporting and Dependabot alerts
+   on GitHub (Settings → Security).
 4. Optional major upgrades (no known vulnerabilities): React 19,
    Tailwind 4, Hono 5, better-sqlite3 13, TypeScript 7, bcryptjs 3.
 
