@@ -1,0 +1,40 @@
+{
+  "name": "testdeck",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "concurrently -k -n server,web -c blue,green \"npm run dev -w @testdeck/server\" \"npm run dev -w @testdeck/web\"",
+    "dev:server": "npm run dev -w @testdeck/server",
+    "dev:web": "npm run dev -w @testdeck/web",
+    "build": "npm run build -w @testdeck/core && npm run build -w @testdeck/server && npm run build -w @testdeck/web",
+    "typecheck": "npm run typecheck -w @testdeck/core && npm run typecheck -w @testdeck/server && npm run typecheck -w @testdeck/web",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "seed": "tsx packages/core/src/seed.ts",
+    "mcp:stdio": "tsx apps/server/src/mcp-stdio.ts",
+    "start": "node apps/server/dist/index.js"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.2",
+    "vite": "^8.4.5",
+    "vitest": "^5.1.2"
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "allowScripts": {
+    "better-sqlite3@12.11.1": true,
+    "esbuild@0.18.20": true,
+    "esbuild@0.19.12": true,
+    "esbuild@0.28.2": true,
+    "esbuild@0.21.5": true,
+    "bcryptjs@2.4.3": true
+  }
+}

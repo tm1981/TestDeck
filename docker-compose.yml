@@ -1,0 +1,19 @@
+services:
+  testdeck:
+    build: .
+    image: testdeck:latest
+    ports:
+      - "3000:3000"
+    environment:
+      NODE_ENV: production
+      PORT: "3000"
+      DATABASE_PATH: /app/.data/testdeck.db
+      ADMIN_USERNAME: ${ADMIN_USERNAME:-admin}
+      # Required: compose refuses to start without an explicit password.
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?Set ADMIN_PASSWORD to a strong password in .env}
+    volumes:
+      - testdeck-data:/app/.data
+    restart: unless-stopped
+
+volumes:
+  testdeck-data:

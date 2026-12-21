@@ -1,0 +1,15 @@
+node_modules
+**/node_modules
+dist
+**/dist
+.data
+*.db
+*.db-*
+.env
+.git
+*.log
+cookies.txt
+login.json
+key.json
+mcp-*.json
+mcp-out.txt

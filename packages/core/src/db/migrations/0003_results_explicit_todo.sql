@@ -1,0 +1,1 @@
+ALTER TABLE results ADD COLUMN explicit_todo INTEGER NOT NULL DEFAULT 0;

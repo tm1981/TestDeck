@@ -1,0 +1,10 @@
+node_modules
+dist
+.data
+*.db
+*.db-*
+.env
+apps/web/dist
+*.tsbuildinfo
+PLAN.md
+TODO.md

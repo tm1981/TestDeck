@@ -1,0 +1,65 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root { color-scheme: light; }
+html.dark { color-scheme: dark; }
+
+body {
+  @apply antialiased text-zinc-900 bg-[#f4f4f8] dark:text-zinc-100 dark:bg-zinc-950;
+  font-family: ui-sans-system, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+
+::selection { @apply bg-indigo-500/30; }
+:focus-visible { @apply outline-none ring-2 ring-indigo-500/60 ring-offset-2 ring-offset-white dark:ring-offset-zinc-950; }
+kbd { @apply rounded-md border border-zinc-300 bg-zinc-100 px-1.5 py-0.5 text-[11px] font-medium dark:border-white/15 dark:bg-zinc-800; }
+
+/* ---------- Surfaces ---------- */
+.card {
+  @apply rounded-2xl border border-zinc-200/80 bg-white p-4 shadow-[0_1px_2px_rgba(0,0,0,0.04),0_8px_24px_-12px_rgba(0,0,0,0.12)] dark:border-white/10 dark:bg-zinc-900/60 dark:shadow-none;
+}
+.card-hover { @apply transition hover:border-indigo-300 hover:shadow-md dark:hover:border-indigo-500/40; }
+.panel { @apply rounded-2xl border border-zinc-200/80 bg-white dark:border-white/10 dark:bg-zinc-900/60; }
+.page-title { @apply text-2xl font-semibold tracking-tight sm:text-3xl; }
+.page-sub { @apply mt-1 text-sm text-zinc-500 dark:text-zinc-400; }
+.section-title { @apply text-sm font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400; }
+.muted { @apply text-zinc-500 dark:text-zinc-400; }
+
+/* ---------- Forms ---------- */
+.input, select.input, textarea.input {
+  @apply w-full rounded-xl border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900 placeholder:text-zinc-400 shadow-sm transition focus:border-indigo-500 focus:outline-none focus:ring-4 focus:ring-indigo-500/15 dark:border-white/10 dark:bg-zinc-900 dark:text-zinc-100 dark:placeholder:text-zinc-500 dark:shadow-none;
+}
+.field label, label.field-label { @apply mb-1 block text-xs font-medium text-zinc-600 dark:text-zinc-300; }
+.checkbox { @apply h-4 w-4 rounded accent-indigo-600; }
+
+/* ---------- Buttons ---------- */
+.btn {
+  @apply inline-flex items-center justify-center gap-1.5 rounded-xl px-3.5 py-2 text-sm font-medium transition active:scale-[0.98] disabled:opacity-50 disabled:pointer-events-none;
+}
+.btn-primary { @apply btn bg-indigo-600 text-white shadow-sm hover:bg-indigo-500 disabled:bg-indigo-600; }
+.btn-success { @apply btn bg-emerald-600 text-white shadow-sm hover:bg-emerald-500; }
+.btn-danger { @apply btn bg-red-600 text-white shadow-sm hover:bg-red-500; }
+.btn-ghost {
+  @apply btn border border-zinc-300 bg-white text-zinc-700 shadow-sm hover:bg-zinc-50 hover:text-zinc-900 dark:border-white/10 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800;
+}
+.btn-quiet { @apply btn text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900 dark:text-zinc-300 dark:hover:bg-white/5 dark:hover:text-white; }
+.btn-sm { @apply px-2.5 py-1.5 text-xs; }
+.icon-btn { @apply inline-flex h-8 w-8 items-center justify-center rounded-lg border border-zinc-300 bg-white text-sm shadow-sm transition hover:bg-zinc-50 dark:border-white/10 dark:bg-zinc-900 dark:hover:bg-zinc-800; }
+
+/* ---------- Misc ---------- */
+.badge { @apply inline-flex items-center gap-1 rounded-full border border-zinc-200 bg-zinc-100 px-2 py-0.5 text-xs font-medium text-zinc-600 dark:border-white/10 dark:bg-white/5 dark:text-zinc-300; }
+.badge-indigo { @apply badge border-indigo-200 bg-indigo-50 text-indigo-700 dark:border-indigo-500/30 dark:bg-indigo-500/10 dark:text-indigo-300; }
+.badge-green { @apply badge border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-300; }
+.badge-red { @apply badge border-red-200 bg-red-50 text-red-700 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-300; }
+.row-hover { @apply transition hover:bg-zinc-50 dark:hover:bg-white/5; }
+.nav-link { @apply flex items-center gap-2 rounded-xl px-3 py-2 text-sm text-zinc-600 transition hover:bg-zinc-100 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-white/5 dark:hover:text-zinc-100; }
+.nav-link-active { @apply flex items-center gap-2 rounded-xl bg-indigo-50 px-3 py-2 text-sm font-medium text-indigo-700 transition dark:bg-indigo-500/15 dark:text-indigo-300; }
+.progress-track { @apply h-2.5 w-full overflow-hidden rounded-full bg-zinc-200 dark:bg-zinc-800; }
+.progress-fill { @apply h-full rounded-full bg-gradient-to-r from-emerald-500 to-teal-400 transition-all; }
+
+/* Slim, theme-aware scrollbars */
+* { scrollbar-width: thin; scrollbar-color: rgba(120,120,130,.45) transparent; }
+*::-webkit-scrollbar { width: 8px; height: 8px; }
+*::-webkit-scrollbar-thumb { @apply rounded-full bg-zinc-300 dark:bg-zinc-700; }
+
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
