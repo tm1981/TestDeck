@@ -155,9 +155,10 @@ npm start           # everything on http://localhost:3000
 
 The database is created at `.data/testdeck.db` on first start.
 
-> `npm install` on npm 11 may ask you to approve install scripts for
-> `better-sqlite3` and `esbuild` (they download native binaries). If esbuild
-> fails to run, use `npm install-scripts approve esbuild`.
+> better-sqlite3 ships prebuilt binaries for Windows, macOS and Linux
+> (x64 and arm64), so no compiler is needed. Its optional compile script is
+> denied in `package.json`. If esbuild fails to run after install, use
+> `npm install-scripts approve esbuild`.
 
 ---
 

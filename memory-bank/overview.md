@@ -47,7 +47,7 @@ packages/core   All business logic (services), Drizzle schema, Zod schemas,
 ## Stack
 
 Node 24 LTS · npm workspaces · TypeScript 5.9 strict · Hono 4 + `@hono/zod-openapi` 1.6 +
-zod 4 · `@hono/node-server` 2 · Drizzle ORM 0.45 + better-sqlite3 12 (WAL,
+zod 4 · `@hono/node-server` 2 · Drizzle ORM 0.45 + better-sqlite3 13 (WAL,
 FTS5) · React 18 + Vite 8 + Tailwind 3 + TanStack Query + React Router 7 ·
 `@modelcontextprotocol/sdk` · bcryptjs · Vitest 5.
 

@@ -61,8 +61,12 @@ when projects exist). **Not verified on this machine** — no Docker here.
 
 ## Gotchas (learned the hard way)
 
-- `npm install` under npm 11 needs native install scripts approved once
-  (`better-sqlite3`, `esbuild`). After the vite 8 upgrade npm warned that
+- better-sqlite3 13 bundles prebuilt N-API binaries (win32/darwin/linux/
+  linuxmusl, x64 + arm64) inside the package; no `prebuild-install`, no
+  download. Its `node-gyp rebuild` install script is **denied** in
+  `allowScripts` (it would compile from source and needs a C++ toolchain).
+  Only an unsupported platform would need it approved.
+- `npm install` under npm 11 needs install scripts approved once (`esbuild`). After the vite 8 upgrade npm warned that
   `esbuild` is not on its allow list; it works here, but on a fresh machine
   run `npm install-scripts approve esbuild` if esbuild fails.
 - Node: the project targets **Node 24 LTS** — `engines` is `>=24`, `.nvmrc`
@@ -75,7 +79,8 @@ when projects exist). **Not verified on this machine** — no Docker here.
   since vite's proxy ignores `onError`).
 - `@testdeck/core` is pinned to `0.1.0` in server/web — bump the pins with
   the core version.
-- better-sqlite3 v12 is required (v11 has no Node 26 prebuild).
+- better-sqlite3 13 (SQLite 3.54.1). v11 had no Node 26 build; v12 used the
+  deprecated `prebuild-install`.
 - `tasks_fts` must stay **contentless** (see [data-model.md](./data-model.md)).
 - Slugs repeat across projects — always resolve apps by project + slug.
 - Raw SQLite build rows use snake_case; map them with `toCamelBuild()`.

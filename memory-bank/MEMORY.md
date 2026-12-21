@@ -33,7 +33,7 @@ can read results back the same way. Single admin user; agents use API keys.
   TypeScript strict. All business logic lives in
   `packages/core` services; REST and MCP only validate/auth/call services.
 - Backend: Hono 4 + `@hono/zod-openapi` 1.6 (zod 4), SQLite/Drizzle ORM 0.45 +
-  better-sqlite3 12. No drizzle-kit: migrations are hand-written SQL.
+  better-sqlite3 13. No drizzle-kit: migrations are hand-written SQL.
 - Frontend: React 18 + Vite 8 + Tailwind 3 + TanStack Query + React Router 7.
 - Default DB: repo-root `.data/testdeck.db` (auto-migrated on start).
 - `npm run dev` runs server (`:3000`) + web (next free port from 5173).

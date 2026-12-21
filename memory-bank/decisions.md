@@ -2,6 +2,14 @@
 
 Why the codebase looks the way it does. Newest first.
 
+## 2026-12 — better-sqlite3 13
+
+Upgraded 12 → 13 to drop the deprecated `prebuild-install`. 13 runs on
+N-API with prebuilt binaries bundled in the package, and ships SQLite
+3.54.1. Verified: all tests, and a copy of the live DB (integrity, FTS
+search, task delete on the contentless FTS table, backup, checklist).
+The compile script is denied in `allowScripts`. `@types/better-sqlite3` → 9.
+
 ## 2026-12 — Automated security review follow-up
 
 - MCP `open-tasks` leaked tasks shared with out-of-scope apps to

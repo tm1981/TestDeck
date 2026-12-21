@@ -90,7 +90,7 @@ free port from 5173).
 3. Optional: enable private vulnerability reporting and Dependabot alerts
    on GitHub (Settings → Security).
 4. Optional major upgrades (no known vulnerabilities): React 19,
-   Tailwind 4, Hono 5, better-sqlite3 13, TypeScript 7, bcryptjs 3.
+   Tailwind 4, Hono 5, TypeScript 7, bcryptjs 3.
 
 ## Known trade-offs (accepted)
 
