@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { newId } from "../db/client.js";
 import * as t from "../db/schema.js";
 import { AppError, notFound } from "../utils.js";
@@ -86,8 +86,8 @@ export function getRun(ctx: Ctx, ref: string) {
   const run = ctx.db.select().from(t.testRuns).where(eq(t.testRuns.id, ref)).get();
   if (!run) throw notFound("Test run");
   const build = getBuild(ctx, run.buildId);
-  const results = ctx.db.select().from(t.results).where(eq(t.results.runId, run.id)).all()
-    .sort((a, b) => a.updatedAt - b.updatedAt);
+  // In the order they were added: marking a task must not move it in the list.
+  const results = ctx.db.select().from(t.results).where(eq(t.results.runId, run.id)).orderBy(sql`rowid`).all();
   const enriched = results.map((r) => {
     const task = ctx.db.select().from(t.tasks).where(eq(t.tasks.id, r.taskId)).get();
     return { ...r, task: task ? { id: task.id, title: task.title, description: task.description, steps: task.steps, expected: task.expected, tags: task.tags, priority: task.priority, type: task.type, source: task.source } : null };
@@ -141,6 +141,8 @@ export function recordResult(ctx: Ctx, runRef: string, input: { task: string; st
   if (!task) throw notFound("Task");
   const existing = ctx.db.select().from(t.results).where(eq(t.results.runId, run.id)).all().find((r) => r.taskId === task.id);
   if (existing) {
+    // Adding a note keeps the status, so Undo still goes back past it.
+    if (existing.status !== input.status) rememberForUndo(ctx, existing);
     // Only overwrite the note when a new one was actually supplied. A
     // deliberate "todo" is flagged explicitTodo so it counts as a real
     // reset instead of being mistaken for a run-seeded placeholder.
@@ -152,8 +154,37 @@ export function recordResult(ctx: Ctx, runRef: string, input: { task: string; st
   const applicable = applicableTasksForTarget(ctx, build.targetId, { type: run.filterType === "all" ? undefined : run.filterType }).some((x) => x.id === task.id);
   if (!applicable) throw new AppError("NOT_IN_RUN", "Task is not applicable to this run's target/filter", 400);
   const row = ctx.db.insert(t.results).values({ id: newId("res"), runId: run.id, taskId: task.id, status: input.status, note: input.note ?? "", tester: ctx.actor.name, explicitTodo: input.status === "todo" }).returning().get();
+  rememberForUndo(ctx, { ...row, status: "todo", note: "", explicitTodo: false });
   recordActivity(ctx, "result", row.id, "create", `${task.title}: ${input.status}`);
   return row;
+}
+
+function rememberForUndo(ctx: Ctx, before: typeof t.results.$inferSelect) {
+  const { status, note, tester, updatedAt, explicitTodo } = before;
+  const values = { status, note, tester, updatedAt, explicitTodo };
+  ctx.db.insert(t.resultUndo).values({ resultId: before.id, ...values }).onConflictDoUpdate({ target: t.resultUndo.resultId, set: values }).run();
+}
+
+/**
+ * Put a result back exactly as it was before its last status change: status,
+ * note, tester and date. Recording the old status again would not do: a new
+ * "todo" counts as a deliberate reset and a new date outranks other runs, so
+ * either could hide a real result from another run of the same build.
+ */
+export function undoResult(ctx: Ctx, runId: string, taskId: string, input: { updatedAt: number }) {
+  const run = ctx.db.select().from(t.testRuns).where(eq(t.testRuns.id, runId)).get();
+  if (!run) throw notFound("Test run");
+  if (run.status !== "open") throw new AppError("RUN_CLOSED", "Run is completed", 409);
+  const current = ctx.db.select().from(t.results).where(and(eq(t.results.runId, runId), eq(t.results.taskId, taskId))).get();
+  if (!current) throw notFound("Result");
+  if (current.updatedAt !== input.updatedAt) throw new AppError("RESULT_CHANGED", "This result has changed since then", 409);
+  const before = ctx.db.select().from(t.resultUndo).where(eq(t.resultUndo.resultId, current.id)).get();
+  if (!before) throw new AppError("NOTHING_TO_UNDO", "There is nothing to undo", 409);
+  const { resultId, ...restored } = before;
+  ctx.db.update(t.results).set(restored).where(eq(t.results.id, resultId)).run();
+  ctx.db.delete(t.resultUndo).where(eq(t.resultUndo.resultId, resultId)).run();
+  recordActivity(ctx, "result", resultId, "undo", `${current.status} -> ${restored.status}`);
+  return ctx.db.select().from(t.results).where(eq(t.results.id, resultId)).get()!;
 }
 
 /** Simple checklist for one platform: every applicable task, latest result on the latest build. */

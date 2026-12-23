@@ -13,14 +13,14 @@ import {
   getTask, importJson, listActivity, listApiKeys, listApps, listBuilds, listComments,
   listProjects, listTasksFiltered, listTargets, listVersions, openDb, projectSummary, recordTargetResult, targetChecklist,
   projectTree, pullNewTasks, recordResult, resolveProject, resolveTargetByPath, revokeApiKey, startRun, updateApp,
-  updateProject, updateTarget, updateTask, updateVersion, createApiKey, agentInbox,
+  updateProject, updateTarget, updateTask, updateVersion, createApiKey, agentInbox, undoResult,
   type Ctx,
 } from "@testdeck/core";
 import {
   BulkTaskSchema, ChangePasswordSchema, CommentSchema, CreateAppSchema, CreateApiKeySchema, CreateBuildSchema,
   CreateProjectSchema, CreateRunSchema, CreateTargetSchema, CreateTaskSchema, CreateVersionSchema,
   LoginSchema, RecordResultSchema, TaskFiltersSchema, UpdateAppSchema,
-  UpdateProjectSchema, UpdateTargetSchema, UpdateVersionSchema,
+  UpdateProjectSchema, UpdateTargetSchema, UpdateVersionSchema, UndoResultSchema,
 } from "@testdeck/core";
 import { AppError } from "@testdeck/core";
 import * as schema from "@testdeck/core";
@@ -214,6 +214,7 @@ export function createTestDeckApp() {
   app.openapi(createRoute({ method: "patch", path: "/api/v1/runs/{runId}", request: { params: z.object({ runId: z.string() }) }, responses: { 200: { description: "completed", content: { "application/json": { schema: Json } } } } }), (c) => { assertKeyAccess(c.get("principal"), { write: true, runId: c.req.valid("param").runId, db, sqlite }); return ok(c, completeRun(c.get("ctx"), c.req.valid("param").runId)); });
   app.openapi(createRoute({ method: "post", path: "/api/v1/runs/{runId}/pull-new-tasks", request: { params: z.object({ runId: z.string() }), body: { content: { "application/json": { schema: z.object({ filter: z.enum(["all", "smoke", "regression"]).optional(), tag: z.string().optional() }) } } } }, responses: { 200: { description: "pulled", content: { "application/json": { schema: Json } } } } }), (c) => { assertKeyAccess(c.get("principal"), { write: true, runId: c.req.valid("param").runId, db, sqlite }); return ok(c, pullNewTasks(c.get("ctx"), c.req.valid("param").runId, c.req.valid("json") ?? {})); });
   app.openapi(createRoute({ method: "post", path: "/api/v1/runs/{runId}/results", request: { params: z.object({ runId: z.string() }), body: { required: true, content: { "application/json": { schema: RecordResultSchema } } } }, responses: { 200: { description: "recorded", content: { "application/json": { schema: Json } } } } }), (c) => { assertKeyAccess(c.get("principal"), { write: true, runId: c.req.valid("param").runId, db, sqlite }); return ok(c, recordResult(c.get("ctx"), c.req.valid("param").runId, c.req.valid("json"))); });
+  app.openapi(createRoute({ method: "post", path: "/api/v1/runs/{runId}/results/{taskId}/undo", request: { params: z.object({ runId: z.string(), taskId: z.string() }), body: { required: true, content: { "application/json": { schema: UndoResultSchema } } } }, responses: { 200: { description: "restored", content: { "application/json": { schema: Json } } } } }), (c) => { const p = c.req.valid("param"); assertKeyAccess(c.get("principal"), { write: true, runId: p.runId, db, sqlite }); return ok(c, undoResult(c.get("ctx"), p.runId, p.taskId, c.req.valid("json"))); });
 
   // ---- Tasks ----
   // Scope from the caller's key: passed into listTasksFiltered so it runs

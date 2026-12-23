@@ -24,6 +24,7 @@ migrations, and keep `schema.ts` and the SQL in sync by hand meanwhile).
 | `task_targets` | `task_id` → tasks, `target_id` → targets | PK `(task_id, target_id)`; empty = all targets of the apps |
 | `test_runs` | `id`, `build_id` → builds (cascade), `filter_type`, `filter_tag`, `status`, `created_by`, `completed_at` | Status: open/completed |
 | `results` | `id`, `run_id` → test_runs (cascade), `task_id` → tasks (cascade), `status`, `note`, `tester`, `explicit_todo` | Unique `(run_id, task_id)` |
+| `result_undo` | `result_id` → results (cascade), `status`, `note`, `tester`, `updated_at`, `explicit_todo` | One row per result: its state before the last status change. Not exported |
 | `comments` | `id`, `entity_type`, `entity_id`, `author`, `body` | entity_type: task/result/run/build (no FK on entity_id; existence checked in service) |
 | `activity_log` | `id`, `actor`, `entity_type`, `entity_id`, `action`, `details` | Append-only audit trail |
 | `api_keys` | `id`, `name`, `key_hash` (SHA-256, unique), `prefix` (first 7 chars), `scope_type`, `scope_ids` (JSON), `permission`, `revoked`, `last_used_at` | Full key is shown once at creation |
@@ -39,6 +40,7 @@ migrations, and keep `schema.ts` and the SQL in sync by hand meanwhile).
   (see below).
 - `0003_results_explicit_todo.sql` — `results.explicit_todo`: a deliberate
   "todo" reset counts as a real result; run-seeded placeholders don't.
+- `0004_result_undo.sql` — `result_undo` table, for undoing a mark.
 
 ## FTS5 full-text search
 

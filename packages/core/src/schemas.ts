@@ -80,6 +80,8 @@ export const CompleteRunSchema = z.object({});
 export const RecordResultSchema = z.object({
   task: z.string().min(1), status: ResultStatusSchema, note: z.string().max(2000).optional(),
 });
+/** `updatedAt` is the one returned by the mark being undone; a newer change is never undone. */
+export const UndoResultSchema = z.object({ updatedAt: z.number().int() });
 export const PullNewTasksSchema = z.object({ filter: RunFilterSchema.optional(), tag: z.string().max(40).optional() });
 
 export const CommentSchema = z.object({ text: z.string().min(1).max(5000) });

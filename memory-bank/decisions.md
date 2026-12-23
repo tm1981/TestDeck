@@ -128,6 +128,18 @@ system in `apps/web/src/index.css` (`.card`, `.input`, `.btn-*`, `.badge`,
   the stored hash wins over `ADMIN_PASSWORD`; other sessions are signed
   out on change, the current one is kept.
 
+## 2026-12 — Undo and the failure note
+
+- Undo is done by the server from a saved copy (`result_undo`), not by
+  recording the old status again: a new `todo` counts as a deliberate reset
+  and a new date outranks other runs, so either could hide a real result.
+- One step back only. The client sends the `updatedAt` it saw, so Undo never
+  reverts someone else's newer result.
+- Saving first and asking for the note afterwards keeps marking one tap.
+- Run results used to be sorted by last change, so a marked task jumped to
+  the end and the next key press could hit the wrong one. The order is now
+  fixed, and the highlight moves to the next untested task by itself.
+
 ## 2026-12 — Visual cleanup and page caching
 
 - Test status is the only loud colour; everything else is quiet. No new

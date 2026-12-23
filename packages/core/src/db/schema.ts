@@ -93,6 +93,14 @@ export const results = sqliteTable("results", {
 }, (t) => [unique("results_run_task").on(t.runId, t.taskId), index("results_task_idx").on(t.taskId),
   check("results_status_chk", sql`${t.status} IN ('todo','in_progress','passed','failed','blocked','skipped')`)]);
 
+/** What a result was before its last status change (see undoResult). Not exported. */
+export const resultUndo = sqliteTable("result_undo", {
+  resultId: text("result_id").primaryKey().references(() => results.id, { onDelete: "cascade" }),
+  status: text("status").notNull(), note: text("note").notNull(), tester: text("tester").notNull(),
+  updatedAt: integer("updated_at").notNull(),
+  explicitTodo: integer("explicit_todo", { mode: "boolean" }).notNull().default(false),
+});
+
 export const comments = sqliteTable("comments", {
   id: id(), entityType: text("entity_type").notNull(), entityId: text("entity_id").notNull(),
   author: text("author").notNull().default("user"), body: text("body").notNull(), createdAt: createdAt(),

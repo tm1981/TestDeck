@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { get, post } from "../api";
+import { MarkBar, useMarking } from "../components/marking";
 import { Icon, shortPlatform, StatusBar, StatusMark, statusLabel } from "../components/ui";
 import { Markdown } from "../markdown";
 
@@ -51,12 +52,13 @@ export function TargetPage() {
   const data = useQuery({ queryKey: ["checklist", id], queryFn: () => get<any>(`/api/v1/targets/${id}/checklist`) });
   const builds = useQuery({ queryKey: ["builds", id], queryFn: () => get<any[]>(`/api/v1/targets/${id}/builds`), enabled: showBuilds });
   const refresh = () => { qc.invalidateQueries({ queryKey: ["checklist", id] }); qc.invalidateQueries({ queryKey: ["tree"] }); };
-  const mark = useMutation({
-    // Only send a note when the tester actually typed one — otherwise the
-    // previous note is preserved (server keeps it when note is omitted).
-    mutationFn: ({ taskId, status }: { taskId: string; status: string }) => post(`/api/v1/targets/${id}/results`, { task: taskId, status, ...(notes[taskId] !== undefined ? { note: notes[taskId] } : {}) }),
-    onSuccess: refresh,
+  const marking = useMarking(`/api/v1/targets/${id}/results`, (taskId) => {
+    setNotes(({ [taskId]: _saved, ...rest }) => rest);
+    refresh();
   });
+  // Only send a note when the tester actually typed one — otherwise the
+  // previous note is preserved (server keeps it when note is omitted).
+  const mark = (item: any, status: string) => marking.mark({ task: item.id, title: item.title, from: item, status, note: notes[item.id] });
   const addTask = useMutation({
     mutationFn: () => post("/api/v1/tasks", {
       project: data.data.project.id, apps: [data.data.app.id], title: newTitle,
@@ -102,7 +104,6 @@ export function TargetPage() {
           </div>
           <button className="btn-ghost" aria-expanded={showAdd} onClick={() => setShowAdd(!showAdd)}>Add task</button>
         </div>
-        {mark.isError && <p className="mt-3 rounded-xl bg-red-50 px-3 py-2 text-sm text-red-700 dark:bg-red-500/10 dark:text-red-300">Couldn't save that result: {(mark.error as Error).message}</p>}
         {showAdd && (
           <div className="mt-4 flex flex-wrap gap-2 border-t border-zinc-200 pt-4 dark:border-white/10">
             <input className="input min-w-64 flex-1" placeholder="What needs testing?" value={newTitle} onChange={(e) => setNewTitle(e.target.value)} onKeyDown={(e) => e.key === "Enter" && newTitle && addTask.mutate()} autoFocus />
@@ -135,7 +136,7 @@ export function TargetPage() {
                       {item.source !== "user" && <span className="badge-indigo ml-2">{item.source}</span>}</span>
                       <Icon name="chevron" className={`mt-0.5 text-zinc-400 transition-transform ${open ? "rotate-90" : ""}`} />
                     </button>
-                    <MarkControl title={item.title} status={item.status} onMark={(status) => mark.mutate({ taskId: item.id, status })} />
+                    <MarkControl title={item.title} status={item.status} onMark={(status) => mark(item, status)} />
                   </div>
                   {open && (
                     <div className="mt-2 space-y-2 pb-2 text-sm sm:pl-[30px]">
@@ -146,12 +147,12 @@ export function TargetPage() {
                       {item.expected && <p><b>Expected:</b> <span dir="auto">{item.expected}</span></p>}
                       {(item.status === "failed" || item.status === "blocked") && (
                         <div className="flex gap-2">
-                          <input className="input" placeholder="What happened? (optional note)" defaultValue={item.note ?? ""} onChange={(e) => setNotes((n) => ({ ...n, [item.id]: e.target.value }))} />
-                          <button className="btn-primary shrink-0" onClick={() => mark.mutate({ taskId: item.id, status: item.status })}>Save note</button>
+                          <input key={item.note} className="input" placeholder="What happened? (optional note)" defaultValue={item.note ?? ""} onChange={(e) => setNotes((n) => ({ ...n, [item.id]: e.target.value }))} />
+                          <button className="btn-primary shrink-0" disabled={notes[item.id] === undefined} onClick={() => mark(item, item.status)}>Save note</button>
                         </div>
                       )}
                       {item.note && !(item.status === "failed" || item.status === "blocked") && <p className="muted">Note: {item.note}</p>}
-                      {item.tester && <p className="text-xs muted">{statusLabel(item.status)} by {item.tester}{item.updatedAt ? `, ${fmtDate(item.updatedAt)}` : ""}{item.resultFilter && item.resultFilter !== "all" ? ` (${item.resultFilter} run)` : ""}</p>}
+                      {item.tester && item.status !== "todo" && <p className="text-xs muted">{statusLabel(item.status)} by {item.tester}{item.updatedAt ? `, ${fmtDate(item.updatedAt)}` : ""}{item.resultFilter && item.resultFilter !== "all" ? ` (${item.resultFilter} run)` : ""}</p>}
                     </div>
                   )}
                 </div>
@@ -184,6 +185,7 @@ export function TargetPage() {
           </div>
         )}
       </section>
+      <MarkBar marking={marking} />
     </div>
   );
 }

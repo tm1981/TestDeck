@@ -134,10 +134,12 @@ Zod schemas (all exported): enum schemas `PlatformSchema`, `ChannelSchema`,
 - `createBuild(ctx, input, pathTarget?)` — Creates a build (version must belong to the target's app); optionally starts a run atomically with it.
 - `getBuild(ctx, ref)` — Build by id, or 404.
 - `startRun(ctx, buildRef, opts?)` — Snapshots applicable tasks into a new open run (transactional).
-- `getRun(ctx, ref)` — Run with build and enriched results (task details).
+- `getRun(ctx, ref)` — Run with build and enriched results (task details), in the order they were added, so marking never moves a task.
 - `completeRun(ctx, ref)` — Marks a run completed (409 if already).
 - `pullNewTasks(ctx, ref, opts?)` — Adds newly applicable tasks to an open run.
 - `recordResult(ctx, runRef, input)` — Records/updates a result; validates status; title fallback restricted to the run's target; note preserved unless supplied. Recording `"todo"` sets `explicitTodo` (deliberate reset); run seeding leaves it false.
+- `rememberForUndo(ctx, before)` *(internal)* — Saves a result's state to `result_undo` before its status changes (a note-only save doesn't touch it).
+- `undoResult(ctx, runId, taskId, {updatedAt})` — Restores that state exactly; refuses if the result changed since `updatedAt`, or the run is completed.
 - `latestNonTodoResultsForBuild(ctx, buildId)` *(in `common.ts`)* — Single source of truth for a task's status on a build: most recent real result per task across all runs (all/smoke/regression/tag), newest `updated_at` first. Checklist, sidebar, summaries, progress and compare all read from here; automatic "todo" placeholders never mask a real result, but a deliberate "todo" (`results.explicit_todo`, set by `recordResult`, migration `0003`) counts as a real reset.
 - `latestRunForBuildFilter(ctx, buildId, filterType="all")` *(internal)* — Newest run of a build with that filter.
 - `startChecklistRun(ctx, buildId)` *(internal)* — Starts an "all" run for checklist marking and carries the build's merged results into its seeded placeholders.
@@ -240,7 +242,7 @@ serves the MCP server over stdio.
 - `ProjectPage()` — Project header (Edit/Delete), app cards with target progress, recent failures, shared-task matrix.
 - `AppPage()` — Platform cards, task list/board, filters, inline new task.
 - `TargetPage()` — Platform checklist: `MarkControl` *(internal)*, filters, grouped tasks, expandable details, note handling, collapsible builds + `RegisterBuildForm` *(internal)*.
-- `RunPage()` — Keyboard-driven run screen; clamps index, resets note per task.
+- `RunPage()` — Keyboard-driven run screen; marking moves on to the next untested task, `U` undoes and goes back to it. `isUntested` *(internal)*.
 - `ComparePage()` — From/To selects over every build, limited to one platform; regression/improvement summary.
 - `VersionMatrix()` — Task × target status table for a version.
 - `Inbox()` — Agent-created tasks with bulk archive/delete.
@@ -250,6 +252,7 @@ serves the MCP server over stdio.
 ## `apps/web/src/components/*`
 
 - `Icon`, `StatusMark`, `StatusBar`, `Priority`, `statusLabel()`, `shortPlatform()` — `ui.tsx`, shared visuals.
+- `useMarking(url, onSaved)`, `MarkBar({marking})` — `marking.tsx`: saves results, asks for a note after Fail, offers Undo. Used by `TargetPage` and `RunPage`.
 
 - `Sidebar({open, onClose})` — Tree navigation, inbox count, “+ New”, Esc to close.
 - `TaskDrawer({taskId, onClose})` — Task detail/edit/comments/activity/delete (with confirmation); resets per task.

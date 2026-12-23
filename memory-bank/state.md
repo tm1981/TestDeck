@@ -2,7 +2,7 @@
 
 Last updated 2026-12-21, after the review fixes and dependency upgrades.
 Runtime: Node 24 LTS (`engines >=24`, `.nvmrc`, Docker `node:24`).
-**84/84 tests pass, typecheck and build clean, `npm audit` 0 findings**
+**88/88 tests pass, typecheck and build clean, `npm audit` 0 findings**
 (`npm run build` refreshes all `dist` folders).
 The dev server is expected to be running on port 3000 (web on the next
 free port from 5173).
@@ -44,6 +44,10 @@ free port from 5173).
   `failed`/`blocked` ahead of `todo`, and those filters match any platform,
   so an untested platform never hides a failure; archived targets no longer
   affect task status or openness; MCP open-tasks filters before its 200 cap.
+- Marking: a failure asks what went wrong, and any mark can be undone
+  exactly (`undoResult`, migration 0004, `components/marking.tsx`).
+- Run page: tasks keep a fixed order, and marking moves the highlight to the
+  next untested task.
 - First-review leftovers fixed: login limit counts parallel guesses;
   `/auth/me` hides the token/key hash; task PATCH validates types;
   project-given app lookups never cross projects; `archived=false` works;

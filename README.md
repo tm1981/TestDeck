@@ -52,7 +52,8 @@ external services, your data stays on your machine.
 - Shared tasks that apply to several apps, or tasks restricted to specific
   platforms (e.g. "Picture-in-picture" only on Android and iOS)
 - A keyboard-driven test-run screen: `J`/`K` move, `Enter` expand,
-  `P` pass, `F` fail, `B` blocked, `S` skip, `C` comment
+  `P` pass, `F` fail, `B` blocked, `S` skip, `U` undo, `C` comment.
+  Marking a task moves on to the next untested one
 - Build comparison that highlights regressions (passed → failed) and fixes
 - Version matrix: every task × every platform for a release
 - Comments and a full activity history on every task
@@ -209,7 +210,7 @@ All settings are environment variables. Copy `.env.example` to start.
 | **All projects** | Project cards with app/platform counts and failures. Create, edit or delete projects. |
 | **Project** | Its apps with per-platform progress, recent failures, tasks shared between apps. |
 | **App** | Platform cards, the full task list (list or board view), filters, add tasks. |
-| **Platform checklist** | The main screen: mark tasks, add a note, add tasks, register builds, compare builds. |
+| **Platform checklist** | The main screen: mark tasks, say what went wrong on a failure, undo a mis-tap, add tasks, register builds, compare builds. |
 | **Test run** | Keyboard-driven screen for working through a run quickly. |
 | **Compare** | Two builds of the same platform side by side; regressions first. |
 | **Version matrix** | Every task × every platform for one app version. |

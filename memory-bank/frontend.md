@@ -28,7 +28,7 @@ default (see the inline script in `apps/web/index.html`).
 | `/projects/:projectSlug/apps/:appSlug` | `AppPage` | Platform cards, task list/board, add task. |
 | `/apps/:slug` | → `/` | Legacy redirect (slugs are not globally unique). |
 | `/targets/:id` | `TargetPage` | **Primary screen**: platform checklist (Pass/Fail/Blocked/Skip). `?show=failed` (any filter id) preselects a filter. |
-| `/runs/:runId` | `RunPage` | Keyboard-driven run screen (`J`/`K`/`Enter`/`P`/`F`/`B`/`S`/`C`). |
+| `/runs/:runId` | `RunPage` | Keyboard-driven run screen (`J`/`K`/`Enter`/`P`/`F`/`B`/`S`/`U`/`C`). |
 | `/compare/:buildId?` | `ComparePage` | Diff of two builds of one platform; linked from the platform page's Builds list. |
 | `/versions/:id` | `VersionMatrix` | Task × target status grid for a version. |
 | `/inbox` | `Inbox` | Agent-created tasks; bulk archive/delete. |
@@ -48,7 +48,8 @@ default (see the inline script in `apps/web/index.html`).
   builds section with `RegisterBuildForm`. Marking sends `note` only when
   the tester typed one.
 - `RunPage` — current-task card, keyboard navigation, remaining-only
-  filter, complete-run action.
+  filter, complete-run action. The highlight is tracked by task id, not by
+  position, and follows the on-screen (grouped) order.
 - `Settings` — change password; API-key creation with project/app scope
   pickers (Create disabled until a scope is picked); export/import JSON;
   DB backup download.
@@ -67,6 +68,12 @@ default (see the inline script in `apps/web/index.html`).
 - `ui.tsx` — `Icon` (line icons), `StatusMark` (round status mark),
   `StatusBar` (progress split by result), `Priority`, `statusLabel`,
   `shortPlatform` (“Flutter — Android” under Flutter shows as “Android”).
+- `marking.tsx` — `useMarking` + `MarkBar`, the bar at the bottom of
+  `TargetPage` and `RunPage`. The result is saved first; after Fail the bar
+  asks “What went wrong?” and stays until answered, otherwise it hides after
+  10 seconds. Undo stays available after the note is saved. A typed note is
+  saved even if the tester just marks the next task or leaves the page;
+  Escape or Dismiss discards it.
 - `Markdown` — minimal safe renderer: escapes HTML first, then headings,
   bold, italic, code, lists, http(s) links only.
 

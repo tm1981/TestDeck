@@ -83,6 +83,7 @@ limited. Unknown `/api/*` paths return JSON 404 (never the SPA shell).
 | PATCH | `/runs/{runId}` | Complete the run. |
 | POST | `/runs/{runId}/pull-new-tasks` | Add newly-applicable tasks to an open run. |
 | POST | `/runs/{runId}/results` | `{task, status, note?}`. Note is only overwritten when supplied. |
+| POST | `/runs/{runId}/results/{taskId}/undo` | `{updatedAt}` from the mark being undone. Restores status, note, tester and date from before the last status change. `409` if the result changed since, there is nothing to undo, or the run is completed. |
 | GET | `/builds/compare?a=&b=` | Same-target build comparison; regressions/improvements highlighted. |
 
 ### Tasks

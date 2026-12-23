@@ -319,6 +319,46 @@ describe("latest-build scoping and deliberate todo resets", () => {
     expect(reset.checklist.items.find((i: any) => i.id === task.id)?.status).toBe("todo");
     expect(T.latestStatusForTask(ctx, task.id, android.id)).toBe("todo");
   });
+  it("undo restores the previous result exactly, including tester, note and date", () => {
+    const task = T.createTask(ctx, { project: project.slug, apps: [flutter.slug], title: "Undo me" }).task;
+    const item = () => B.targetChecklist(ctx, android.id).items.find((i: any) => i.id === task.id)!;
+    // First mark ever: undo makes it untested again, with no trace of a tester.
+    const first = B.recordTargetResult(ctx, android.id, { task: task.id, status: "failed" }).result;
+    B.undoResult(ctx, first.runId, task.id, { updatedAt: first.updatedAt });
+    expect(item()).toMatchObject({ status: "todo", note: "", tester: null, updatedAt: null });
+    // Someone else's blocked result, then a mis-tap plus a note: undo skips past both.
+    const other = { ...ctx, actor: userActor("dana") };
+    const blocked = B.recordTargetResult(other, android.id, { task: task.id, status: "blocked", note: "no device" }).result;
+    B.recordTargetResult(ctx, android.id, { task: task.id, status: "failed" });
+    const noted = B.recordTargetResult(ctx, android.id, { task: task.id, status: "failed", note: "oops" }).result;
+    B.undoResult(ctx, noted.runId, task.id, { updatedAt: noted.updatedAt });
+    expect(item()).toMatchObject({ status: "blocked", note: "no device", tester: "dana", updatedAt: blocked.updatedAt });
+    // Only one step back, and never someone's newer change or a closed run.
+    expect(() => B.undoResult(ctx, blocked.runId, task.id, { updatedAt: blocked.updatedAt })).toThrow(/nothing to undo/);
+    const again = B.recordTargetResult(ctx, android.id, { task: task.id, status: "passed" }).result;
+    expect(() => B.undoResult(ctx, again.runId, task.id, { updatedAt: again.updatedAt - 1 })).toThrow(/changed/);
+    B.completeRun(ctx, again.runId);
+    expect(() => B.undoResult(ctx, again.runId, task.id, { updatedAt: again.updatedAt })).toThrow(/completed/);
+  });
+  it("marking a task does not move it in the run", async () => {
+    for (const title of ["Alpha", "Bravo", "Charlie", "Delta"]) T.createTask(ctx, { project: project.slug, apps: [flutter.slug], title });
+    const { run } = B.createBuild(ctx, { target: android.id, version: "1", buildNumber: "1", startRun: "all" });
+    const order = () => B.getRun(ctx, run!.id).results.map((r) => r.taskId);
+    const before = order();
+    await new Promise((r) => setTimeout(r, 5)); // so the marks get a later date
+    B.recordResult(ctx, run!.id, { task: before[0]!, status: "passed" });
+    B.recordResult(ctx, run!.id, { task: before[2]!, status: "failed" });
+    expect(order()).toEqual(before);
+  });
+  it("undoing a mis-tap in a smoke run does not hide the checklist's result", () => {
+    const task = T.createTask(ctx, { project: project.slug, apps: [flutter.slug], title: "Undo in smoke", type: "smoke" }).task;
+    const { build } = B.createBuild(ctx, { target: android.id, version: "1", buildNumber: "1" });
+    B.recordTargetResult(ctx, android.id, { task: task.id, status: "passed" });
+    const smoke = B.startRun(ctx, build.id, { filter: "smoke" });
+    const slip = B.recordResult(ctx, smoke.id, { task: task.id, status: "failed" });
+    B.undoResult(ctx, smoke.id, task.id, { updatedAt: slip.updatedAt });
+    expect(B.targetChecklist(ctx, android.id).items.find((i: any) => i.id === task.id)?.status).toBe("passed");
+  });
   it("compareBuilds uses merged statuses, so a smoke run cannot hide a regression", () => {
     const task = T.createTask(ctx, { project: project.slug, apps: [flutter.slug], title: "Smoke regression", type: "smoke" }).task;
     const b45 = B.createBuild(ctx, { target: android.id, version: "2.3.0", buildNumber: "45", startRun: "all" });

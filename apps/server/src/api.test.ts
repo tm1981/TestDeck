@@ -290,6 +290,25 @@ describe("API auth", () => {
     expect(checklist.items.find((i: any) => i.id === taskId)?.status).toBe("todo");
   });
 
+  it("undo restores the previous result, within the key's scope", async () => {
+    const send = (path: string, body: unknown, auth: Record<string, string> = { cookie: cookie() }) =>
+      app.request(path, { method: "POST", headers: { "content-type": "application/json", ...auth }, body: JSON.stringify(body) });
+    const targetId = (globalThis as any).__targetId;
+    const taskId = (await (await send("/api/v1/tasks", { project: "p", apps: [appId], title: "Undo over REST" })).json() as any).task.id;
+    await send(`/api/v1/targets/${targetId}/results`, { task: taskId, status: "passed", note: "fine" });
+    const { result }: any = await (await send(`/api/v1/targets/${targetId}/results`, { task: taskId, status: "failed", note: "oops" })).json();
+    const url = `/api/v1/runs/${result.runId}/results/${taskId}/undo`;
+    const outside = await makeKey("undo-outside", "apps", [otherAppId], "write");
+    const readOnly = await makeKey("undo-read", "all", [], "read");
+    for (const k of [outside, readOnly]) expect((await send(url, { updatedAt: result.updatedAt }, { authorization: `Bearer ${k.key}` })).status).toBe(403);
+    expect((await send(url, {})).status).toBe(400);
+    expect((await send(url, { updatedAt: result.updatedAt - 1 })).status).toBe(409);
+    const undone = await send(url, { updatedAt: result.updatedAt });
+    expect(undone.status).toBe(200);
+    expect(await undone.json()).toMatchObject({ status: "passed", note: "fine" });
+    expect((await send(url, { updatedAt: result.updatedAt })).status).toBe(409);
+  });
+
   it("todo filter and MCP open-tasks stay open until every platform is tested", async () => {
     const ios: any = await (await app.request(`/api/v1/apps/${appId}/targets`, { method: "POST", headers: { "content-type": "application/json", cookie: cookie() }, body: JSON.stringify({ platform: "iOS", displayName: "iOS" }) })).json();
     const taskRes = await app.request("/api/v1/tasks", { method: "POST", headers: { "content-type": "application/json", cookie: cookie() }, body: JSON.stringify({ project: "p", apps: [appId], title: "All platforms task" }) });
