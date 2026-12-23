@@ -37,7 +37,7 @@ can read results back the same way. Single admin user; agents use API keys.
 - Frontend: React 18 + Vite 8 + Tailwind 3 + TanStack Query + React Router 7.
 - Default DB: repo-root `.data/testdeck.db` (auto-migrated on start).
 - `npm run dev` runs server (`:3000`) + web (next free port from 5173).
-- Tests: `npx vitest run` (vitest 5, in-memory SQLite, 83 tests).
+- Tests: `npx vitest run` (vitest 5, in-memory SQLite, 84 tests).
   Typecheck: `npm run typecheck`. `npm audit` is clean (0 findings).
 
 ## Non-negotiable rules for agents working in this repo

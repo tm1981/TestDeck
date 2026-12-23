@@ -15,6 +15,7 @@ import { VersionMatrix } from "./pages/VersionMatrix";
 import { Inbox } from "./pages/Inbox";
 import { Settings } from "./pages/Settings";
 import { get, post } from "./api";
+import { Icon } from "./components/ui";
 
 const qc = new QueryClient();
 
@@ -35,16 +36,12 @@ function Shell({ children }: { children: React.ReactNode }) {
       <Sidebar open={sidebar} onClose={() => setSidebar(false)} />
       <div className="min-w-0 flex-1">
         <header className="sticky top-0 z-20 flex items-center gap-2 border-b border-zinc-200/80 bg-white/80 px-4 py-2.5 backdrop-blur-md dark:border-white/10 dark:bg-zinc-950/80 sm:px-6">
-          <button className="icon-btn lg:hidden" aria-label="Open menu" onClick={() => setSidebar(true)}>☰</button>
-          <span className="hidden items-center gap-2 sm:flex">
-            <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-indigo-600 text-sm text-white">🧪</span>
-            <span className="font-semibold tracking-tight">TestDeck</span>
-          </span>
-          <span className="badge ml-1 hidden md:inline-flex">{me.data?.principal?.actor?.name}</span>
+          <button className="icon-btn lg:hidden" aria-label="Open menu" onClick={() => setSidebar(true)}><Icon name="menu" /></button>
+          <Link to="/" className="font-semibold tracking-tight lg:hidden">TestDeck</Link>
           <div className="ml-auto flex items-center gap-2">
-            <button className="btn-ghost btn-sm" onClick={() => setDark(!dark)} aria-label="Toggle theme">{dark ? "☀️ Light" : "🌙 Dark"}</button>
-            <Link to="/settings" className="btn-ghost btn-sm hidden sm:inline-flex">⚙️ Settings</Link>
-            <button className="btn-danger btn-sm" onClick={async () => { try { await post("/api/v1/auth/logout", {}); } catch { /* still leave */ } navigate("/login"); }}>Logout</button>
+            <span className="mr-1 hidden text-sm muted sm:inline">{me.data?.principal?.actor?.name}</span>
+            <button className="icon-btn" onClick={() => setDark(!dark)} aria-label={dark ? "Use light theme" : "Use dark theme"} title={dark ? "Use light theme" : "Use dark theme"}><Icon name={dark ? "sun" : "moon"} /></button>
+            <button className="btn-quiet btn-sm h-9" onClick={async () => { try { await post("/api/v1/auth/logout", {}); } catch { /* still leave */ } navigate("/login"); }}>Log out</button>
           </div>
         </header>
         <main className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6">{children}</main>

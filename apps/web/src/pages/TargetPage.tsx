@@ -1,24 +1,46 @@
-import { useMemo, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { useEffect, useMemo, useState } from "react";
+import { Link, useParams, useSearchParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { get, post, STATUS_ICON } from "../api";
+import { get, post } from "../api";
+import { Icon, shortPlatform, StatusBar, StatusMark, statusLabel } from "../components/ui";
 import { Markdown } from "../markdown";
 
 const FILTERS = [
   { id: "all", label: "All" },
   { id: "remaining", label: "Remaining" },
-  { id: "passed", label: "✅ Passed" },
-  { id: "failed", label: "❌ Failed" },
+  { id: "failed", label: "Failed" },
+  { id: "blocked", label: "Blocked" },
+  { id: "passed", label: "Passed" },
 ] as const;
+type FilterId = (typeof FILTERS)[number]["id"];
+const matches = (filter: FilterId, status: string) =>
+  filter === "all" || (filter === "remaining" ? status === "todo" || status === "in_progress" : status === filter);
 
-function MarkButton({ active, onClick, children }: { active: boolean; onClick: () => void; children: React.ReactNode }) {
-  return <button onClick={onClick} className={`rounded-lg px-2.5 py-1.5 text-xs font-medium transition active:scale-95 ${active ? "bg-indigo-600 text-white shadow" : "border border-zinc-300 bg-white text-zinc-600 hover:bg-zinc-50 dark:border-white/10 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800"}`}>{children}</button>;
+const MARKS = [
+  { status: "passed", label: "Pass", on: "border-emerald-600 bg-emerald-600 text-white" },
+  { status: "failed", label: "Fail", on: "border-red-600 bg-red-600 text-white" },
+  { status: "blocked", label: "Blocked", on: "border-amber-400 bg-amber-400 text-amber-950" },
+  { status: "skipped", label: "Skip", on: "border-zinc-500 bg-zinc-500 text-white dark:border-zinc-600 dark:bg-zinc-600" },
+];
+
+/** One joined control per task; the chosen result takes its status colour. */
+function MarkControl({ title, status, onMark }: { title: string; status: string; onMark: (status: string) => void }) {
+  return (
+    <div role="group" aria-label={`Result for ${title}`} className="flex w-full sm:w-auto">
+      {MARKS.map((m) => (
+        <button key={m.status} aria-pressed={status === m.status} onClick={() => onMark(m.status)} className={`relative -ml-px flex-1 border px-3 py-2.5 text-sm font-medium transition-colors first:ml-0 first:rounded-l-lg last:rounded-r-lg focus-visible:z-20 sm:py-1.5 sm:text-xs ${status === m.status ? `z-10 ${m.on}` : "border-zinc-300 text-zinc-600 hover:bg-zinc-100 dark:border-white/15 dark:text-zinc-300 dark:hover:bg-white/10"}`}>{m.label}</button>
+      ))}
+    </div>
+  );
 }
 
 export function TargetPage() {
   const { id = "" } = useParams();
   const qc = useQueryClient();
-  const [filter, setFilter] = useState<(typeof FILTERS)[number]["id"]>("all");
+  const [params] = useSearchParams();
+  const asked = FILTERS.find((f) => f.id === params.get("show"))?.id ?? "all"; // e.g. ?show=failed from the dashboard
+  const [filter, setFilter] = useState<FilterId>(asked);
+  useEffect(() => { setFilter(asked); }, [id, asked]);
   const [expanded, setExpanded] = useState<string | null>(null);
   const [notes, setNotes] = useState<Record<string, string>>({});
   const [newTitle, setNewTitle] = useState("");
@@ -44,10 +66,7 @@ export function TargetPage() {
   });
 
   const items = useMemo(() => {
-    const all = data.data?.items ?? [];
-    if (filter === "remaining") return all.filter((i: any) => i.status === "todo" || i.status === "in_progress");
-    if (filter === "passed" || filter === "failed") return all.filter((i: any) => i.status === filter);
-    return all;
+    return (data.data?.items ?? []).filter((i: any) => matches(filter, i.status));
   }, [data.data, filter]);
   const grouped = useMemo(() => {
     const g: Record<string, any[]> = {};
@@ -63,72 +82,63 @@ export function TargetPage() {
   return (
     <div className="mx-auto max-w-4xl space-y-5">
       <header>
-        <p className="text-sm muted">
-          <Link to={`/projects/${project.slug}`} className="hover:underline">{project.icon} {project.name}</Link>
+        <p className="crumb">
+          <Link to={`/projects/${project.slug}`}>{project.icon} {project.name}</Link>
           {" / "}
-          <Link to={`/projects/${project.slug}/apps/${app.slug}`} className="hover:underline">{app.name}</Link>
-          {" / "}
-          <span className="font-medium text-zinc-700 dark:text-zinc-200">{target.displayName}</span>
+          <Link to={`/projects/${project.slug}/apps/${app.slug}`}>{app.name}</Link>
         </p>
-        <h1 className="page-title mt-1">{target.displayName}</h1>
+        <h1 className="page-title mt-1">{shortPlatform(target.displayName, app.name, project.name)}</h1>
         <p className="page-sub">
-          {latestBuild ? <>Testing against <b>v{latestBuild.version} ({latestBuild.buildNumber})</b> · {latestBuild.channel} · {fmtDate(latestBuild.createdAt)}</> : "No build registered yet — marking an item creates one automatically."}
-          {target.distributionNotes ? <> · {target.distributionNotes}</> : null}
+          {latestBuild ? <>Testing build <b className="text-zinc-900 dark:text-zinc-100">{latestBuild.version} ({latestBuild.buildNumber})</b>, {latestBuild.channel}, added {new Date(latestBuild.createdAt).toLocaleDateString()}</> : "No build yet. Marking a task creates one for you."}
+          {target.distributionNotes ? <span className="block">{target.distributionNotes}</span> : null}
         </p>
       </header>
 
       <section className="card">
         <div className="flex flex-wrap items-center gap-3">
           <div className="min-w-40 flex-1">
-            <div className="mb-1.5 flex justify-between text-sm"><span className="font-medium">{p?.done ?? 0} of {p?.total ?? 0} tested</span><span className="muted">{p?.percent ?? 0}%</span></div>
-            <div className="progress-track" role="progressbar" aria-valuenow={p?.percent ?? 0} aria-valuemin={0} aria-valuemax={100}><div className="progress-fill" style={{ width: `${p?.percent ?? 0}%` }} /></div>
+            <div className="mb-2 flex justify-between text-sm"><span className="font-medium">{p?.done ?? 0} of {p?.total ?? 0} tested</span><span className="muted">{p?.percent ?? 0}%</span></div>
+            <StatusBar progress={p} />
           </div>
-          <span className="badge-green">✅ {p?.passed ?? 0} passed</span>
-          <span className="badge-red">❌ {p?.failed ?? 0} failed</span>
-          {(p?.blocked ?? 0) > 0 && <span className="badge">⛔ {p.blocked} blocked</span>}
-          <button className="btn-primary" onClick={() => setShowAdd(!showAdd)}>+ Add task</button>
+          <button className="btn-ghost" aria-expanded={showAdd} onClick={() => setShowAdd(!showAdd)}>Add task</button>
         </div>
-        {mark.isError && <p className="mt-3 rounded-xl bg-red-50 px-3 py-2 text-sm text-red-700 dark:bg-red-500/10 dark:text-red-300">Couldn't mark that item: {(mark.error as Error).message}</p>}
+        {mark.isError && <p className="mt-3 rounded-xl bg-red-50 px-3 py-2 text-sm text-red-700 dark:bg-red-500/10 dark:text-red-300">Couldn't save that result: {(mark.error as Error).message}</p>}
         {showAdd && (
           <div className="mt-4 flex flex-wrap gap-2 border-t border-zinc-200 pt-4 dark:border-white/10">
             <input className="input min-w-64 flex-1" placeholder="What needs testing?" value={newTitle} onChange={(e) => setNewTitle(e.target.value)} onKeyDown={(e) => e.key === "Enter" && newTitle && addTask.mutate()} autoFocus />
-            <input className="input w-40" placeholder="tags, comma sep." value={newTags} onChange={(e) => setNewTags(e.target.value)} />
+            <input className="input w-52" placeholder="Tags, comma separated" value={newTags} onChange={(e) => setNewTags(e.target.value)} />
             <button className="btn-primary" disabled={!newTitle || addTask.isPending} onClick={() => addTask.mutate()}>Add</button>
-            <span className="self-center text-xs muted">Agents can also add tasks via API / MCP — they appear here instantly.</span>
+            {addTask.isError && <p className="w-full text-sm text-red-600 dark:text-red-400">Couldn't add the task: {(addTask.error as Error).message}</p>}
           </div>
         )}
-        <div className="mt-4 flex flex-wrap gap-1.5">
+        <div className="-mx-1.5 mt-3 flex flex-wrap gap-1">
           {FILTERS.map((f) => (
-            <button key={f.id} onClick={() => setFilter(f.id)} className={`rounded-full px-3 py-1.5 text-sm font-medium transition ${filter === f.id ? "bg-indigo-600 text-white shadow" : "border border-zinc-300 bg-white text-zinc-600 hover:bg-zinc-50 dark:border-white/10 dark:bg-zinc-900 dark:text-zinc-300"}`}>{f.label}</button>
+            <button key={f.id} aria-pressed={filter === f.id} onClick={() => setFilter(f.id)} className={`rounded-lg px-2.5 py-1.5 text-sm font-medium transition ${filter === f.id ? "bg-indigo-50 text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-300" : "text-zinc-600 hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-white/5"}`}>{f.label} <span className="font-normal tabular-nums opacity-70">{data.data.items.filter((i: any) => matches(f.id, i.status)).length}</span></button>
           ))}
         </div>
       </section>
 
+      {items.length > 0 && <div className="card p-0">
       {Object.entries(grouped).map(([tag, list]) => (
-        <section key={tag}>
-          <h2 className="section-title">#{tag} <span className="normal-case tracking-normal">({list.length})</span></h2>
-          <div className="card mt-2 divide-y divide-zinc-100 p-1 dark:divide-white/5">
+        <section key={tag} className="border-b border-zinc-200/80 px-1 pb-1.5 last:border-0 dark:border-white/10">
+          <h2 className="section-title px-3 pb-0.5 pt-3.5">{tag} <span className="font-normal muted">{list.length}</span></h2>
+          <div className="divide-y divide-zinc-100 dark:divide-white/5">
             {list.map((item: any) => {
               const open = expanded === item.id;
               const isDone = item.status === "passed" || item.status === "skipped"; // failed/blocked still need attention
               return (
                 <div key={item.id} className="rounded-xl px-3 py-2.5">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <button onClick={() => setExpanded(open ? null : item.id)} className="min-w-48 flex-1 text-left" aria-expanded={open}>
-                      <span dir="auto" className={`font-medium ${isDone ? "text-zinc-500 line-through decoration-zinc-300 dark:decoration-zinc-600" : ""}`}>{item.title}</span>
-                      {item.source !== "user" && <span className="badge-indigo ml-2">🤖 {item.source}</span>}
-                      <span className="ml-2 text-zinc-400">{open ? "▾" : "▸"}</span>
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-2.5">
+                    <button onClick={() => setExpanded(open ? null : item.id)} className="flex min-w-60 flex-1 items-start gap-3 text-left" aria-expanded={open}>
+                      <StatusMark status={item.status} className="mt-0.5" />
+                      <span className="min-w-0"><span dir="auto" className={isDone ? "text-zinc-500 dark:text-zinc-400" : "font-medium"}>{item.title}</span>
+                      {item.source !== "user" && <span className="badge-indigo ml-2">{item.source}</span>}</span>
+                      <Icon name="chevron" className={`mt-0.5 text-zinc-400 transition-transform ${open ? "rotate-90" : ""}`} />
                     </button>
-                    <span className="hidden text-xs muted sm:inline">{STATUS_ICON[item.status]} {item.status.replace("_", " ")}{item.resultFilter && item.resultFilter !== "all" ? ` · ${item.resultFilter} run` : ""}{item.tester ? ` · ${item.tester}` : ""}</span>
-                    <div className="flex flex-wrap gap-1.5">
-                      <MarkButton active={item.status === "passed"} onClick={() => mark.mutate({ taskId: item.id, status: "passed" })}>✅ Pass</MarkButton>
-                      <MarkButton active={item.status === "failed"} onClick={() => mark.mutate({ taskId: item.id, status: "failed" })}>❌ Fail</MarkButton>
-                      <MarkButton active={item.status === "blocked"} onClick={() => mark.mutate({ taskId: item.id, status: "blocked" })}>⛔ Blocked</MarkButton>
-                      <MarkButton active={item.status === "skipped"} onClick={() => mark.mutate({ taskId: item.id, status: "skipped" })}>⏭ Skip</MarkButton>
-                    </div>
+                    <MarkControl title={item.title} status={item.status} onMark={(status) => mark.mutate({ taskId: item.id, status })} />
                   </div>
                   {open && (
-                    <div className="mt-3 space-y-2 border-t border-zinc-100 pt-3 dark:border-white/5">
+                    <div className="mt-2 space-y-2 pb-2 text-sm sm:pl-[30px]">
                       {item.description && <Markdown text={item.description} />}
                       {item.steps?.length > 0 && (
                         <ol className="list-decimal space-y-1 pl-5">{item.steps.map((s: string, i: number) => <li key={i} dir="auto">{s}</li>)}</ol>
@@ -140,7 +150,8 @@ export function TargetPage() {
                           <button className="btn-primary shrink-0" onClick={() => mark.mutate({ taskId: item.id, status: item.status })}>Save note</button>
                         </div>
                       )}
-                      {item.note && !(item.status === "failed" || item.status === "blocked") && <p className="text-sm muted">Note: {item.note}</p>}
+                      {item.note && !(item.status === "failed" || item.status === "blocked") && <p className="muted">Note: {item.note}</p>}
+                      {item.tester && <p className="text-xs muted">{statusLabel(item.status)} by {item.tester}{item.updatedAt ? `, ${fmtDate(item.updatedAt)}` : ""}{item.resultFilter && item.resultFilter !== "all" ? ` (${item.resultFilter} run)` : ""}</p>}
                     </div>
                   )}
                 </div>
@@ -149,26 +160,27 @@ export function TargetPage() {
           </div>
         </section>
       ))}
-      {!items.length && <p className="muted">Nothing here — try a different filter, or add a task above.</p>}
+      </div>}
+      {!items.length && <p className="card text-center text-sm muted">{data.data.items.length ? "No tasks match this filter." : "No tasks yet. Add the first one above, or let an agent add them."}</p>}
 
       <section className="card">
-        <button className="flex w-full items-center justify-between font-semibold" onClick={() => setShowBuilds(!showBuilds)}>
-          Builds <span className="text-xs font-normal muted">register a new build when the app changes — results reset to “todo” for it</span>
-          <span>{showBuilds ? "▾" : "▸"}</span>
+        <button className="flex w-full items-center gap-3 text-left" aria-expanded={showBuilds} onClick={() => setShowBuilds(!showBuilds)}>
+          <span className="flex-1"><span className="font-semibold">Builds</span><span className="block text-sm muted">Register a build when the app changes. Its checklist starts untested.</span></span>
+          <Icon name="chevron" className={`text-zinc-400 transition-transform ${showBuilds ? "rotate-90" : ""}`} />
         </button>
         {showBuilds && (
           <div className="mt-3 space-y-3">
             <div className="divide-y divide-zinc-100 dark:divide-white/5">
               {builds.data?.map((b: any, i: number) => (
                 <div key={b.id} className="flex flex-wrap items-center gap-3 py-2 text-sm">
-                  <b>v{b.version} ({b.buildNumber})</b><span className="badge">{b.channel}</span>
-                  <span className="muted">{fmtDate(b.createdAt)}{b.createdBy ? ` · ${b.createdBy}` : ""}</span>
+                  <b>{b.version} ({b.buildNumber})</b><span className="badge">{b.channel}</span>
+                  <span className="muted">{fmtDate(b.createdAt)}{b.createdBy ? ` by ${b.createdBy}` : ""}</span>
                   {builds.data?.[i + 1] && <Link className="ml-auto text-indigo-600 hover:underline dark:text-indigo-400" to={`/compare?a=${builds.data[i + 1].id}&b=${b.id}`}>Compare with previous</Link>}
                 </div>
               ))}
               {!builds.data?.length && <p className="py-2 text-sm muted">No builds yet.</p>}
             </div>
-            <RegisterBuildForm targetId={id} onDone={() => { refresh(); qc.invalidateQueries({ queryKey: ["builds", id] }); }} />
+            <RegisterBuildForm key={id} targetId={id} lastVersion={latestBuild?.version} onDone={() => { refresh(); qc.invalidateQueries({ queryKey: ["builds", id] }); }} />
           </div>
         )}
       </section>
@@ -176,9 +188,9 @@ export function TargetPage() {
   );
 }
 
-function RegisterBuildForm({ targetId, onDone }: { targetId: string; onDone: () => void }) {
-  const [version, setVersion] = useState("2.3.0");
-  const [buildNumber, setBuildNumber] = useState("48");
+function RegisterBuildForm({ targetId, lastVersion, onDone }: { targetId: string; lastVersion?: string; onDone: () => void }) {
+  const [version, setVersion] = useState(lastVersion ?? "");
+  const [buildNumber, setBuildNumber] = useState("");
   const [channel, setChannel] = useState("internal");
   const [msg, setMsg] = useState("");
   const [error, setError] = useState("");
@@ -188,7 +200,7 @@ function RegisterBuildForm({ targetId, onDone }: { targetId: string; onDone: () 
     setBusy(true); setError("");
     try {
       await post("/api/v1/builds", { target: targetId, version: version.trim(), buildNumber: buildNumber.trim(), channel });
-      setMsg(`Build v${version} (${buildNumber}) registered — the checklist now tests against it.`);
+      setMsg(`Build ${version} (${buildNumber}) registered. The checklist now tests it.`);
       onDone();
     } catch (err: any) { setError(err.message); }
     finally { setBusy(false); }

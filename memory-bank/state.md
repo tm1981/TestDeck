@@ -2,7 +2,7 @@
 
 Last updated 2026-12-21, after the review fixes and dependency upgrades.
 Runtime: Node 24 LTS (`engines >=24`, `.nvmrc`, Docker `node:24`).
-**83/83 tests pass, typecheck and build clean, `npm audit` 0 findings**
+**84/84 tests pass, typecheck and build clean, `npm audit` 0 findings**
 (`npm run build` refreshes all `dist` folders).
 The dev server is expected to be running on port 3000 (web on the next
 free port from 5173).

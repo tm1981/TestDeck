@@ -319,6 +319,14 @@ export function createTestDeckApp() {
     for (const cand of [join(here, "..", "web", "dist"), join(here, "..", "..", "web", "dist"), join(process.cwd(), "apps", "web", "dist")]) if (existsSync(cand)) return cand;
     return join(here, "..", "web", "dist");
   })();
+  // The page must be revalidated on every load, or browsers keep showing the old
+  // UI after a deploy. Hashed assets never change, so those cache forever. Keyed
+  // on content type: a missing /assets/ file falls through to the HTML page.
+  app.use("/*", async (c, next) => {
+    await next();
+    if (c.res.headers.get("content-type")?.startsWith("text/html")) c.res.headers.set("Cache-Control", "no-cache");
+    else if (c.res.status === 200 && c.req.path.startsWith("/assets/")) c.res.headers.set("Cache-Control", "public, max-age=31536000, immutable");
+  });
   app.use("/*", serveStatic({ root: webDist }));
   app.get("/*", (c) => {
     // Unknown API paths must not fall through to the SPA shell.

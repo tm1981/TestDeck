@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { get, patch, post, del, PRIORITY_COLOR } from "../api";
+import { get, patch, post, del } from "../api";
+import { Icon, Priority } from "./ui";
 import { Markdown } from "../markdown";
 
 export function TaskDrawer({ taskId, onClose }: { taskId: string; onClose: () => void }) {
@@ -18,6 +19,11 @@ export function TaskDrawer({ taskId, onClose }: { taskId: string; onClose: () =>
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose]);
+  // Cached by the sidebar; turns app/platform ids into names.
+  const tree = useQuery({ queryKey: ["tree"], queryFn: () => get<any[]>("/api/v1/tree") });
+  const apps = (tree.data ?? []).flatMap((p: any) => p.apps);
+  const appNames = (ids: string[] = []) => ids.map((id) => apps.find((a: any) => a.id === id)?.name ?? id).join(", ");
+  const targetNames = (ids: string[] = []) => ids.map((id) => apps.flatMap((a: any) => a.targets).find((t: any) => t.id === id)?.displayName ?? id).join(", ");
   const refreshLists = () => {
     qc.invalidateQueries({ queryKey: ["task", taskId] });
     qc.invalidateQueries({ queryKey: ["tasks"] });
@@ -47,10 +53,10 @@ export function TaskDrawer({ taskId, onClose }: { taskId: string; onClose: () =>
       <div className="h-full w-full max-w-lg overflow-y-auto border-l border-zinc-200 bg-white p-5 shadow-2xl dark:border-white/10 dark:bg-zinc-950 sm:p-6" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-start justify-between gap-3">
           <h2 dir="auto" className="text-xl font-semibold tracking-tight">{t.title}</h2>
-          <button className="icon-btn shrink-0" onClick={onClose} aria-label="Close">✕</button>
+          <button className="icon-btn shrink-0" onClick={onClose} aria-label="Close"><Icon name="close" /></button>
         </div>
         <div className="mt-2 flex flex-wrap items-center gap-1.5">
-          <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold text-white ${PRIORITY_COLOR[t.priority] ?? ""}`}>{t.priority}</span>
+          <Priority level={t.priority} />
           <span className="badge">{t.type}</span><span className="badge">by {t.source}</span>
           <span className="badge">{t.shared ? "shared across apps" : "app-specific"}</span>
         </div>
@@ -58,14 +64,14 @@ export function TaskDrawer({ taskId, onClose }: { taskId: string; onClose: () =>
 
         {editing ? (
           <div className="mt-5 space-y-3">
-            <input className="input" value={form.title ?? ""} onChange={(e) => setForm({ ...form, title: e.target.value })} />
-            <textarea className="input" rows={6} value={form.description ?? ""} onChange={(e) => setForm({ ...form, description: e.target.value })} />
-            <textarea className="input" rows={5} placeholder="Steps, one per line" value={form.steps ?? ""} onChange={(e) => setForm({ ...form, steps: e.target.value })} />
-            <textarea className="input" rows={3} value={form.expected ?? ""} onChange={(e) => setForm({ ...form, expected: e.target.value })} />
-            <input className="input" placeholder="tags, comma separated" value={form.tags ?? ""} onChange={(e) => setForm({ ...form, tags: e.target.value })} />
-            <select className="input" value={form.priority ?? "medium"} onChange={(e) => setForm({ ...form, priority: e.target.value })}>{["low", "medium", "high", "critical"].map((p) => <option key={p}>{p}</option>)}</select>
+            <label className="field"><span className="field-label">Title</span><input className="input" value={form.title ?? ""} onChange={(e) => setForm({ ...form, title: e.target.value })} /></label>
+            <label className="field"><span className="field-label">Description</span><textarea className="input" rows={6} value={form.description ?? ""} onChange={(e) => setForm({ ...form, description: e.target.value })} /></label>
+            <label className="field"><span className="field-label">Steps</span><textarea className="input" rows={5} placeholder="Steps, one per line" value={form.steps ?? ""} onChange={(e) => setForm({ ...form, steps: e.target.value })} /></label>
+            <label className="field"><span className="field-label">Expected result</span><textarea className="input" rows={3} value={form.expected ?? ""} onChange={(e) => setForm({ ...form, expected: e.target.value })} /></label>
+            <label className="field"><span className="field-label">Tags</span><input className="input" placeholder="tags, comma separated" value={form.tags ?? ""} onChange={(e) => setForm({ ...form, tags: e.target.value })} /></label>
+            <label className="field"><span className="field-label">Priority</span><select className="input" value={form.priority ?? "medium"} onChange={(e) => setForm({ ...form, priority: e.target.value })}>{["low", "medium", "high", "critical"].map((p) => <option key={p}>{p}</option>)}</select></label>
             {save.isError && <p className="rounded-xl bg-red-50 px-3 py-2 text-sm text-red-700 dark:bg-red-500/10 dark:text-red-300">Couldn't save: {(save.error as Error).message}</p>}
-            <div className="flex gap-2 pt-1"><button className="btn-success" disabled={save.isPending} onClick={() => save.mutate()}>Save</button><button className="btn-ghost" onClick={() => setEditing(false)}>Cancel</button></div>
+            <div className="flex gap-2 pt-1"><button className="btn-primary" disabled={save.isPending} onClick={() => save.mutate()}>Save</button><button className="btn-ghost" onClick={() => setEditing(false)}>Cancel</button></div>
           </div>
         ) : (
           <>
@@ -73,12 +79,12 @@ export function TaskDrawer({ taskId, onClose }: { taskId: string; onClose: () =>
             <h3 className="mt-5 font-semibold">Steps</h3>
             <ol className="mt-1 list-decimal space-y-1 pl-5">{(t.steps ?? []).map((s: string, i: number) => <li key={i} dir="auto">{s}</li>)}</ol>
             <h3 className="mt-5 font-semibold">Expected result</h3><div className="mt-1"><Markdown text={t.expected} /></div>
-            <p className="mt-4 text-xs muted">Apps: {(t.appIds ?? []).join(", ")}{t.targetIds?.length ? ` · Target restriction: ${t.targetIds.join(", ")}` : " · All targets of its apps"}</p>
+            <h3 className="mt-5 font-semibold">Where it applies</h3><p className="mt-1 text-sm">{t.targetIds?.length ? `Only on ${targetNames(t.targetIds)}` : `Every platform of ${appNames(t.appIds)}`}</p>
             {(t.refs ?? []).length ? <p className="mt-1 text-xs muted">Refs: {(t.refs ?? []).join(", ")}</p> : null}
             <div className="mt-4 flex gap-2"><button className="btn-primary" onClick={startEditing}>Edit</button>
               {confirmDelete
                 ? <><button className="btn-danger" disabled={remove.isPending} onClick={() => remove.mutate()}>Delete permanently</button><button className="btn-ghost" onClick={() => setConfirmDelete(false)}>Cancel</button></>
-                : <button className="btn-danger" onClick={() => setConfirmDelete(true)}>Delete</button>}
+                : <button className="btn-danger-quiet" onClick={() => setConfirmDelete(true)}>Delete</button>}
             </div>
           </>
         )}
@@ -93,7 +99,7 @@ export function TaskDrawer({ taskId, onClose }: { taskId: string; onClose: () =>
           ))}
           {!comments.data?.length && <p className="text-sm muted">No comments yet.</p>}
         </div>
-        <div className="mt-2 flex gap-2"><input className="input" value={comment} onChange={(e) => setComment(e.target.value)} placeholder="Add a comment" /><button className="btn-success shrink-0" onClick={() => comment && addComment.mutate()}>Post</button></div>
+        <div className="mt-2 flex gap-2"><input className="input" value={comment} onChange={(e) => setComment(e.target.value)} aria-label="Add a comment" placeholder="Add a comment" /><button className="btn-ghost shrink-0" disabled={!comment.trim() || addComment.isPending} onClick={() => addComment.mutate()}>Post</button></div>
 
         <h3 className="mt-7 font-semibold">Activity</h3>
         <ul className="mt-2 space-y-1 text-xs muted">{activity.data?.map((a: any) => <li key={a.id}>{new Date(a.createdAt).toLocaleString()} — <b className="text-zinc-700 dark:text-zinc-200">{a.actor}</b> {a.action} {a.details}</li>)}</ul>

@@ -128,6 +128,15 @@ system in `apps/web/src/index.css` (`.card`, `.input`, `.btn-*`, `.badge`,
   the stored hash wins over `ADMIN_PASSWORD`; other sessions are signed
   out on change, the current one is kept.
 
+## 2026-12 — Visual cleanup and page caching
+
+- Test status is the only loud colour; everything else is quiet. No new
+  dependencies (icons are inline SVG paths in `components/ui.tsx`).
+- The progress bar is split by result, so "100% tested" with failures
+  never looks all green.
+- HTML is served with `Cache-Control: no-cache` and hashed `/assets/*` as
+  immutable. Before this, browsers kept showing the old UI after a deploy.
+
 ## 2026 — Foundations
 
 - Monorepo: npm workspaces, TypeScript strict, Hono + `@hono/zod-openapi`,

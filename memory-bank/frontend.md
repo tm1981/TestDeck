@@ -2,8 +2,8 @@
 
 React 18 + Vite 8 + Tailwind 3 + TanStack Query + React Router 7. Entry:
 `apps/web/src/main.tsx`. API helpers: `apps/web/src/api.ts`
-(`get`/`post`/`patch`/`del`, plus `client` typed `hc` client and
-`STATUS_ICON` / `STATUS_COLOR` / `PRIORITY_COLOR` maps). All requests send
+(`get`/`post`/`patch`/`del`, plus `client` typed `hc` client). Status and
+priority visuals live in `components/ui.tsx`. All requests send
 the session cookie (`credentials: "include"`); errors surface as
 `Error(message)` from the API error body.
 
@@ -14,7 +14,7 @@ Dev server: `apps/web/vite.config.ts` proxies `/api`, `/mcp`, `/docs`,
 ## Shell
 
 `Shell` (`main.tsx`) wraps every route except `/login`: sticky header
-(theme toggle, Settings, Logout), `Sidebar`, main content area. It checks
+(theme toggle, Log out; Settings is in the sidebar), `Sidebar`, main content area. It checks
 `GET /api/v1/auth/me` and redirects to `/login` on error. Theme is a
 `dark` class on `<html>`, persisted in `localStorage.theme`; dark is the
 default (see the inline script in `apps/web/index.html`).
@@ -23,11 +23,11 @@ default (see the inline script in `apps/web/index.html`).
 
 | Path | Page | Purpose |
 |---|---|---|
-| `/` | `Dashboard` | Project cards + New/Edit project form. |
+| `/` | `Dashboard` | Project cards, platforms with failing tests, New/Edit project form. |
 | `/projects/:slug` | `ProjectPage` | Apps, recent failures, shared-task matrix. |
 | `/projects/:projectSlug/apps/:appSlug` | `AppPage` | Platform cards, task list/board, add task. |
 | `/apps/:slug` | → `/` | Legacy redirect (slugs are not globally unique). |
-| `/targets/:id` | `TargetPage` | **Primary screen**: platform checklist (Pass/Fail/Blocked/Skip). |
+| `/targets/:id` | `TargetPage` | **Primary screen**: platform checklist (Pass/Fail/Blocked/Skip). `?show=failed` (any filter id) preselects a filter. |
 | `/runs/:runId` | `RunPage` | Keyboard-driven run screen (`J`/`K`/`Enter`/`P`/`F`/`B`/`S`/`C`). |
 | `/compare/:buildId?` | `ComparePage` | Diff of two builds of one platform; linked from the platform page's Builds list. |
 | `/versions/:id` | `VersionMatrix` | Task × target status grid for a version. |
@@ -44,7 +44,7 @@ default (see the inline script in `apps/web/index.html`).
   per-target progress, recent failures, shared-task matrix.
 - `AppPage` — platform cards, filters, list/board views, inline new task.
 - `TargetPage` — checklist grouped by first tag, progress bar,
-  All/Remaining/Passed/Failed filters, inline add-task, collapsible
+  All/Remaining/Failed/Blocked/Passed filters with counts, inline add-task, collapsible
   builds section with `RegisterBuildForm`. Marking sends `note` only when
   the tester typed one.
 - `RunPage` — current-task card, keyboard navigation, remaining-only
@@ -64,6 +64,9 @@ default (see the inline script in `apps/web/index.html`).
   (`components/projectIcons.ts`: `[emoji, name, category, keywords]`).
 - `NewAppForm` — name, tech, repo URL.
 - `NewPlatformForm` — platform select, display name, distribution notes.
+- `ui.tsx` — `Icon` (line icons), `StatusMark` (round status mark),
+  `StatusBar` (progress split by result), `Priority`, `statusLabel`,
+  `shortPlatform` (“Flutter — Android” under Flutter shows as “Android”).
 - `Markdown` — minimal safe renderer: escapes HTML first, then headings,
   bold, italic, code, lists, http(s) links only.
 
@@ -81,9 +84,17 @@ default (see the inline script in `apps/web/index.html`).
 
 `apps/web/src/index.css` defines paired light/dark classes: `.card`,
 `.card-hover`, `.input`, `.field`/`.field-label`, `.btn` / `.btn-primary`
-/ `.btn-success` / `.btn-danger` / `.btn-ghost` / `.btn-quiet` /
+/ `.btn-success` / `.btn-danger` / `.btn-danger-quiet` / `.btn-ghost` / `.btn-quiet` /
 `.btn-sm` / `.icon-btn`, `.badge` / `.badge-indigo` / `.badge-green` /
 `.badge-red`, `.nav-link` / `.nav-link-active`, `.page-title`,
-`.page-sub`, `.section-title`, `.muted`, `.row-hover`, `.progress-track`
-/ `.progress-fill`, `.checkbox`. Prefer these over hardcoded zinc
-utilities when adding UI.
+`.page-sub`, `.section-title`, `.crumb`, `.muted`, `.row-hover`, `.checkbox`. Prefer these over hardcoded zinc
+utilities when adding UI. They live in `@layer components` so utilities
+(`w-auto`, `hidden`) override them; keep new classes inside the layer.
+
+Rules:
+- Status colour (green/red/amber) is the only loud colour. Indigo is for
+  the primary action and the current selection.
+- Delete is quiet (`.btn-danger-quiet`) until the confirmation step, which
+  uses the solid `.btn-danger`.
+- Say “platform” in the UI, never “target” (that is the API word).
+- Emoji are only for the user's own project icons; use `Icon` elsewhere.

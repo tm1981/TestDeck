@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { del, get, STATUS_ICON } from "../api";
+import { del, get } from "../api";
+import { Icon, shortPlatform, StatusBar, StatusMark } from "../components/ui";
 import { TaskDrawer } from "../components/TaskDrawer";
 import { NewAppForm } from "../components/NewAppForm";
 import { ProjectForm } from "../components/ProjectForm";
@@ -34,15 +35,15 @@ export function ProjectPage() {
   return (
     <div className="space-y-6">
       {p && (
-        <header className="flex items-start gap-3">
+        <header className="flex flex-wrap items-start gap-3">
           <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl text-2xl shadow-sm" style={{ backgroundColor: `${p.color}22`, color: p.color }}>{p.icon}</span>
-          <div className="min-w-0 flex-1">
-            <h1 className="page-title" style={{ color: p.color }}>{p.name}</h1>
+          <div className="min-w-52 flex-1">
+            <h1 className="page-title">{p.name}</h1>
             <p className="page-sub" dir="auto">{p.description}</p>
           </div>
           <div className="flex shrink-0 gap-2">
-            <button className="btn-ghost" onClick={() => { setEditing(!editing); setConfirmDelete(false); }}>✏️ Edit</button>
-            <button className="btn-danger" onClick={() => { setConfirmDelete(!confirmDelete); setEditing(false); }}>🗑️ Delete</button>
+            <button className="btn-ghost" onClick={() => { setEditing(!editing); setConfirmDelete(false); }}>Edit</button>
+            <button className="btn-danger-quiet" onClick={() => { setConfirmDelete(!confirmDelete); setEditing(false); }}>Delete</button>
           </div>
         </header>
       )}
@@ -74,20 +75,20 @@ export function ProjectPage() {
       <div className="grid gap-4 md:grid-cols-2">
         {summary.data?.apps.map((app: any) => (
           <div key={app.id} className="card">
-            <Link to={`/projects/${slug}/apps/${app.slug}`} className="flex items-center gap-2 text-lg font-semibold tracking-tight hover:text-indigo-600 dark:hover:text-indigo-300" style={{ color: app.color }}>
-              ▸ {app.name} <span className="ml-auto text-base text-zinc-300 dark:text-zinc-600">→</span>
+            <Link to={`/projects/${slug}/apps/${app.slug}`} className="flex items-center gap-2 text-lg font-semibold tracking-tight hover:text-indigo-600 dark:hover:text-indigo-300">
+              <span aria-hidden="true" className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: app.color }} />{app.name} <Icon name="chevron" className="ml-auto text-zinc-400" />
             </Link>
-            <p className="mt-0.5 text-xs muted">{app.tech} · {app.taskCount?.c ?? 0} tasks</p>
-            <div className="mt-4 space-y-1">
+            <p className="mt-0.5 text-xs muted">{app.tech ? `${app.tech}, ` : ""}{app.taskCount?.c ?? 0} tasks</p>
+            <div className="-mx-2 mt-3 space-y-1">
               {app.targets.map((tg: any) => (
-                <div key={tg.id} className="flex items-center justify-between gap-3 rounded-xl px-2 py-1.5 row-hover">
-                  <Link to={`/targets/${tg.id}`} className="min-w-0 truncate text-sm font-medium hover:underline">{tg.displayName}</Link>
-                  <span className="flex shrink-0 items-center gap-2 text-xs muted">
-                    {tg.latestBuild ? <span className="badge">v{tg.latestBuild.version} ({tg.latestBuild.buildNumber})</span> : <span>no build</span>}
-                    <span>{tg.progress?.percent ?? 0}%</span>
-                    {tg.failingCount ? <span className="badge-red">❌{tg.failingCount}</span> : null}
+                <Link key={tg.id} to={`/targets/${tg.id}`} className="block rounded-xl px-2 py-2 row-hover">
+                  <span className="flex items-center gap-2 text-sm">
+                    <span className="min-w-0 flex-1 truncate font-medium">{shortPlatform(tg.displayName, app.name, p?.name)}</span>
+                    {tg.failingCount ? <span className="badge-red">{tg.failingCount} failing</span> : null}
+                    <span className="shrink-0 text-xs tabular-nums muted">{tg.latestBuild ? `${tg.latestBuild.version} (${tg.latestBuild.buildNumber}), ${tg.progress?.percent ?? 0}% tested` : "no build yet"}</span>
                   </span>
-                </div>
+                  <StatusBar progress={tg.progress} className="mt-2 h-1.5" />
+                </Link>
               ))}
             </div>
           </div>
@@ -96,27 +97,28 @@ export function ProjectPage() {
 
       <section className="card">
         <h2 className="font-semibold">Recent failures</h2>
-        <div className="mt-3 space-y-1.5">
+        <div className="-mx-2 mt-2">
           {summary.data?.recentFailures?.length ? summary.data.recentFailures.map((f: any, i: number) => (
-            <button key={i} onClick={() => setDrawer(f.task_id)} className="flex w-full items-center gap-2 rounded-xl border border-red-200/70 bg-red-50/60 px-3 py-2 text-left text-sm transition hover:bg-red-50 dark:border-red-500/20 dark:bg-red-500/5 dark:hover:bg-red-500/10">
-              <span>❌</span><span dir="auto" className="font-medium">{f.title}</span>
-              <span className="muted">— {f.display_name} v{f.version} ({f.build_number}){f.note ? ` · ${f.note}` : ""}</span>
+            <button key={i} onClick={() => setDrawer(f.task_id)} className="flex w-full items-start gap-3 rounded-xl px-2 py-2 text-left text-sm row-hover">
+              <StatusMark status="failed" className="mt-px" />
+              <span className="min-w-0 flex-1"><span dir="auto" className="font-medium">{f.title}</span>{f.note && <span dir="auto" className="mt-0.5 block muted">{f.note}</span>}</span>
+              <span className="shrink-0 text-right text-xs muted">{f.display_name}<br />{f.version} ({f.build_number})</span>
             </button>
-          )) : <p className="text-sm muted">No recent failures. 🎉</p>}
+          )) : <p className="px-2 text-sm muted">No recent failures.</p>}
         </div>
       </section>
 
       <section className="card">
-        <h2 className="font-semibold">Shared tasks matrix <span className="text-xs font-normal muted">(latest result per target)</span></h2>
+        <h2 className="font-semibold">Shared tasks <span className="text-xs font-normal muted">latest result on each platform</span></h2>
         <div className="mt-3 -mx-4 overflow-x-auto px-4">
           <table className="min-w-full text-sm">
-            <thead><tr className="border-b border-zinc-200 text-left text-xs uppercase tracking-wider muted dark:border-white/10"><th className="pb-2 pr-3">Task</th>{allTargets.map((tg: any) => <th key={tg.id} className="px-3 pb-2 text-center">{tg.displayName}</th>)}</tr></thead>
+            <thead><tr className="border-b border-zinc-200 text-left text-xs muted dark:border-white/10"><th className="pb-2 pr-3">Task</th>{allTargets.map((tg: any) => <th key={tg.id} className="px-3 pb-2 text-center">{tg.displayName}</th>)}</tr></thead>
             <tbody>
               {tasks.data?.items.filter((t: any) => t.shared).map((t: any) => (
                 <tr key={t.id} className="border-b border-zinc-100 last:border-0 dark:border-white/5">
-                  <td className="py-2 pr-3"><button onClick={() => setDrawer(t.id)} className="font-medium hover:text-indigo-600 dark:hover:text-indigo-300" dir="auto">{t.title}</button></td>
+                  <td className="py-2 pr-3"><button onClick={() => setDrawer(t.id)} className="text-left font-medium hover:text-indigo-600 dark:hover:text-indigo-300" dir="auto">{t.title}</button></td>
                   {allTargets.map((tg: any) => (
-                    <td key={tg.id} className="px-3 py-2 text-center" title={tg.latestStatusByTask?.[t.id] ?? "todo"}>{STATUS_ICON[tg.latestStatusByTask?.[t.id] ?? "todo"]}</td>
+                    <td key={tg.id} className="px-3 py-2 text-center" ><StatusMark status={tg.latestStatusByTask?.[t.id] ?? "todo"} /></td>
                   ))}
                 </tr>
               ))}

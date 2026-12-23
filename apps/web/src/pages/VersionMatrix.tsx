@@ -1,6 +1,7 @@
 import { useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { get, STATUS_ICON } from "../api";
+import { get } from "../api";
+import { StatusMark } from "../components/ui";
 
 export function VersionMatrix() {
   const { id = "" } = useParams();
@@ -11,14 +12,14 @@ export function VersionMatrix() {
   return (
     <div className="space-y-5">
       <header>
-        <h1 className="page-title">{version.name} <span className="muted">— {matrix.data.app.name} matrix</span></h1>
-        <p className="page-sub">Latest result of every task on every target in this version. <span className="badge">{version.status}</span></p>
+        <h1 className="page-title">{matrix.data.app.name} {version.name}</h1>
+        <p className="page-sub">Latest result of every task on every platform in this version. <span className="badge">{version.status}</span></p>
       </header>
       <div className="card overflow-x-auto">
         <table className="min-w-full text-sm">
-          <thead><tr className="border-b border-zinc-200 text-left text-xs uppercase tracking-wider muted dark:border-white/10">
+          <thead><tr className="border-b border-zinc-200 text-left text-xs muted dark:border-white/10">
             <th className="pb-3 pr-3">Task</th>
-            {targets.map((tg: any) => <th key={tg.target.id} className="px-4 pb-3 text-center">{tg.target.displayName}<br /><span className="normal-case tracking-normal">{tg.build ? `v${tg.build.version} (${tg.build.buildNumber})` : "no build"}</span></th>)}
+            {targets.map((tg: any) => <th key={tg.target.id} className="px-4 pb-3 text-center">{tg.target.displayName}<br /><span className="font-normal">{tg.build ? `v${tg.build.version} (${tg.build.buildNumber})` : "no build"}</span></th>)}
           </tr></thead>
           <tbody>
             {tasks.map((t: any) => (
@@ -26,13 +27,13 @@ export function VersionMatrix() {
                 <td className="py-2.5 pr-3" dir="auto">{t.title} <span className="muted">#{ (t.tags ?? []).join(" ") }</span></td>
                 {targets.map((tg: any) => {
                   const status = tg.latest[t.id];
-                  return <td key={tg.target.id} className="px-4 py-2.5 text-center" title={status ?? "not run"}>{status ? STATUS_ICON[status] : <span className="text-zinc-300 dark:text-zinc-600">—</span>}</td>;
+                  return <td key={tg.target.id} className="px-4 py-2.5 text-center" >{status ? <StatusMark status={status} /> : <span title="Not run" className="text-zinc-400 dark:text-zinc-600">–</span>}</td>;
                 })}
               </tr>
             ))}
           </tbody>
         </table>
-        {!tasks.length && <p className="py-3 text-sm muted">No tasks apply to this version's targets yet.</p>}
+        {!tasks.length && <p className="py-3 text-sm muted">No builds are linked to this version yet. Register a build with appVersion set to “{version.name}” (REST) to fill this table.</p>}
       </div>
     </div>
   );

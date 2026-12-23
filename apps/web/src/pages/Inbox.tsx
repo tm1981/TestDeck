@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { get, patch, del, PRIORITY_COLOR } from "../api";
+import { get, patch, del } from "../api";
+import { Priority } from "../components/ui";
 import { TaskDrawer } from "../components/TaskDrawer";
 
 export function Inbox() {
@@ -16,8 +17,8 @@ export function Inbox() {
   return (
     <div className="space-y-5">
       <header>
-        <h1 className="page-title">📥 Agent inbox</h1>
-        <p className="page-sub">Tasks created by agents (opencode, claude-code, …). Review, edit, archive or delete in bulk.</p>
+        <h1 className="page-title">Agent inbox</h1>
+        <p className="page-sub">Tasks your agents added. Open one to check it, or archive what you don't need.</p>
       </header>
       {selected.size > 0 && (
         <div className="card flex flex-wrap items-center gap-3 !border-indigo-200 bg-indigo-50/60 dark:!border-indigo-500/30 dark:bg-indigo-500/5">
@@ -31,10 +32,10 @@ export function Inbox() {
           <div key={t.id} className="flex items-center gap-3 rounded-xl px-3 py-2.5 row-hover">
             <input type="checkbox" className="checkbox" checked={selected.has(t.id)} onChange={() => toggle(t.id)} aria-label={`Select ${t.title}`} />
             <button onClick={() => setDrawer(t.id)} className="flex min-w-0 flex-1 items-center gap-2.5 text-left">
-              <span className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold text-white ${PRIORITY_COLOR[t.priority]}`}>{t.priority}</span>
+              <Priority level={t.priority} />
               <span dir="auto" className="truncate font-medium">{t.title}</span>
             </button>
-            <span className="hidden shrink-0 text-xs muted md:inline">by {t.source} · {t.type} · {new Date(t.createdAt).toLocaleString()}</span>
+            <span className="hidden shrink-0 text-xs muted md:inline">{t.source}, {new Date(t.createdAt).toLocaleDateString()}</span>
             <button className="btn-ghost btn-sm shrink-0" onClick={() => archive.mutate([t.id])}>Archive</button>
           </div>
         ))}

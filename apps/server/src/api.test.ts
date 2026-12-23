@@ -2,7 +2,7 @@ import { describe, expect, it, beforeEach } from "vitest";
 import { createTestDeckApp } from "./app.js";
 import { openMemoryDb, createProject as _cp, type Ctx } from "@testdeck/core";
 import * as H from "@testdeck/core";
-import { mkdtempSync, readdirSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, readdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -492,5 +492,21 @@ describe("API auth", () => {
     await call("record_result", { run: runJson.id, task: taskId, status: "passed" });
     const status = await call("get_run_status", { run: runJson.id });
     expect(JSON.parse(status.result.content[0].text).counts.passed).toBe(1);
+  });
+});
+
+// Needs a built frontend; the path matches the lookup in app.ts.
+const webDist = join(import.meta.dirname, "..", "..", "web", "dist");
+describe.skipIf(!existsSync(webDist))("frontend caching", () => {
+  it("revalidates the page but caches hashed assets", async () => {
+    for (const path of ["/", "/projects/p", "/assets/gone-after-deploy.js"]) {
+      const r = await app.request(path);
+      expect(r.headers.get("content-type")).toMatch("text/html");
+      expect(r.headers.get("cache-control")).toBe("no-cache");
+    }
+    const asset = readdirSync(join(webDist, "assets")).find((f) => f.endsWith(".js"))!;
+    const r = await app.request(`/assets/${asset}`);
+    expect(r.status).toBe(200);
+    expect(r.headers.get("cache-control")).toContain("immutable");
   });
 });

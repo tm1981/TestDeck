@@ -3,8 +3,11 @@ import { Link, useSearchParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { del, get } from "../api";
 import { ProjectForm, type ProjectLike } from "../components/ProjectForm";
+import { Icon } from "../components/ui";
 
 type FormState = { kind: "create" } | { kind: "edit"; project: ProjectLike } | null;
+
+const count = (n: number, noun: string) => `${n} ${noun}${n === 1 ? "" : "s"}`;
 
 function ProjectCard({ p, node, onEdit }: { p: any; node: any; onEdit: (p: ProjectLike) => void }) {
   const qc = useQueryClient();
@@ -24,20 +27,18 @@ function ProjectCard({ p, node, onEdit }: { p: any; node: any; onEdit: (p: Proje
 
   return (
     <div className="card card-hover flex flex-col">
-      <Link to={`/projects/${p.slug}`} className="group block">
+      <Link to={`/projects/${p.slug}`} className="block flex-1">
         <div className="flex items-center gap-3">
           <span className="flex h-11 w-11 items-center justify-center rounded-xl text-xl shadow-sm" style={{ backgroundColor: `${p.color}22`, color: p.color }}>{p.icon}</span>
           <div className="min-w-0">
             <div className="truncate font-semibold tracking-tight">{p.name}</div>
-            <div className="text-xs muted">{p.slug}</div>
+            <div className="text-xs muted">{count(node?.apps?.length ?? 0, "app")}, {count(targets, "platform")}</div>
           </div>
-          <span className="ml-auto text-zinc-300 transition group-hover:translate-x-0.5 group-hover:text-indigo-500 dark:text-zinc-600">→</span>
+          <Icon name="chevron" className="ml-auto text-zinc-400" />
         </div>
         <p className="mt-3 min-h-10 text-sm leading-relaxed muted" dir="auto">{p.description}</p>
         <div className="mt-4 flex flex-wrap gap-1.5">
-          <span className="badge">{node?.apps?.length ?? 0} apps</span>
-          <span className="badge">{targets} targets</span>
-          {!node ? <span className="badge">status unavailable</span> : failing ? <span className="badge-red">❌ {failing} failing</span> : <span className="badge-green">✓ no failures</span>}
+          {!node ? <span className="badge">status unavailable</span> : failing ? <span className="badge-red">{failing} failing</span> : <span className="badge-green">No failures</span>}
         </div>
       </Link>
 
@@ -54,9 +55,9 @@ function ProjectCard({ p, node, onEdit }: { p: any; node: any; onEdit: (p: Proje
           </div>
         </div>
       ) : (
-        <div className="mt-4 flex gap-2 border-t border-zinc-100 pt-3 dark:border-white/5">
-          <button className="btn-ghost btn-sm" onClick={() => onEdit(p)}>✏️ Edit</button>
-          <button className="btn-danger btn-sm" onClick={() => setConfirmDelete(true)}>🗑️ Delete</button>
+        <div className="-mx-1 mt-3 flex border-t border-zinc-100 pt-2 dark:border-white/5">
+          <button className="btn-quiet btn-sm" aria-label={`Edit ${p.name}`} onClick={() => onEdit(p)}>Edit</button>
+          <button className="btn-danger-quiet btn-sm" aria-label={`Delete ${p.name}`} onClick={() => setConfirmDelete(true)}>Delete</button>
         </div>
       )}
     </div>
@@ -71,6 +72,8 @@ export function Dashboard() {
   const projects = useQuery({ queryKey: ["projects"], queryFn: () => get<any[]>("/api/v1/projects") });
   const tree = useQuery({ queryKey: ["tree"], queryFn: () => get<any[]>("/api/v1/tree") });
 
+  const failing = (tree.data ?? []).flatMap((p: any) => p.apps.flatMap((a: any) => a.targets.filter((t: any) => t.failingCount).map((t: any) => ({ ...t, project: p }))));
+
   const closeForm = () => {
     setForm(null);
     if (params.get("newProject")) setParams({}, { replace: true });
@@ -81,7 +84,7 @@ export function Dashboard() {
       <header className="flex flex-wrap items-start gap-3">
         <div className="min-w-56 flex-1">
           <h1 className="page-title">All projects</h1>
-          <p className="page-sub">Pick a project to see its apps, builds and failing checks.</p>
+          <p className="page-sub">Pick a project to see its apps, builds and failing tests.</p>
         </div>
         {!form && <button className="btn-primary" onClick={() => setForm({ kind: "create" })}>+ New project</button>}
       </header>
@@ -109,10 +112,21 @@ export function Dashboard() {
           <ProjectCard key={p.id} p={p} node={tree.data?.find((x: any) => x.id === p.id)} onEdit={(project) => setForm({ kind: "edit", project })} />
         ))}
       </div>
-      <div className="card">
-        <h2 className="font-semibold">Recent activity</h2>
-        <p className="mt-1 text-sm muted">Open a project for its dashboard, recent failures and agent activity.</p>
-      </div>
+      {failing.length > 0 && (
+        <section>
+          <h2 className="section-title">Platforms with failing tests</h2>
+          <div className="card mt-2 divide-y divide-zinc-100 p-1 dark:divide-white/5">
+            {failing.map((t: any) => (
+              <Link key={t.id} to={`/targets/${t.id}?show=failed`} className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm row-hover">
+                <span aria-hidden="true">{t.project.icon}</span>
+                <span className="min-w-0 flex-1 truncate"><span className="font-medium">{t.displayName}</span> <span className="muted">{t.latestBuild ? `${t.latestBuild.version} (${t.latestBuild.buildNumber})` : ""}</span></span>
+                <span className="badge-red">{t.failingCount} failing</span>
+                <Icon name="chevron" className="text-zinc-400" />
+              </Link>
+            ))}
+          </div>
+        </section>
+      )}
     </div>
   );
 }

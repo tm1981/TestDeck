@@ -30,7 +30,7 @@ export function Login() {
         </div>
         {error && <p className="rounded-xl bg-red-50 px-3 py-2 text-sm text-red-700 dark:bg-red-500/10 dark:text-red-300">{error}</p>}
         <button className="btn-primary w-full py-2.5" disabled={busy || !password}>{busy ? "Signing in…" : "Log in"}</button>
-        <p className="text-center text-xs muted">Credentials come from the server environment. Change the password later in Settings.</p>
+        <p className="text-center text-xs muted">You can change your password in Settings after you log in.</p>
       </form>
     </div>
   );

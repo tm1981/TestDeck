@@ -223,7 +223,6 @@ serves the MCP server over stdio.
 - `client` — Typed Hono RPC client (`hc<AppType>`) — currently unused by pages.
 - `api<T>(path, init?)` — Fetch wrapper: JSON, credentials, error extraction.
 - `get<T>(path)`, `post<T>(path, body?)`, `patch<T>(path, body?)`, `del(path)` — HTTP verb helpers.
-- `STATUS_ICON`, `STATUS_COLOR`, `PRIORITY_COLOR` — Status/priority display maps.
 
 ## `apps/web/src/main.tsx`
 
@@ -240,7 +239,7 @@ serves the MCP server over stdio.
 - `Dashboard()` — Project grid with `ProjectCard` (local): Edit/Delete (two-step confirm); `?newProject=1` opens the create form.
 - `ProjectPage()` — Project header (Edit/Delete), app cards with target progress, recent failures, shared-task matrix.
 - `AppPage()` — Platform cards, task list/board, filters, inline new task.
-- `TargetPage()` — Platform checklist: `MarkButton` *(internal)*, filters, grouped tasks, expandable details, note handling, collapsible builds + `RegisterBuildForm` *(internal)*.
+- `TargetPage()` — Platform checklist: `MarkControl` *(internal)*, filters, grouped tasks, expandable details, note handling, collapsible builds + `RegisterBuildForm` *(internal)*.
 - `RunPage()` — Keyboard-driven run screen; clamps index, resets note per task.
 - `ComparePage()` — From/To selects over every build, limited to one platform; regression/improvement summary.
 - `VersionMatrix()` — Task × target status table for a version.
@@ -249,6 +248,8 @@ serves the MCP server over stdio.
 - `Login()` — Admin sign-in form.
 
 ## `apps/web/src/components/*`
+
+- `Icon`, `StatusMark`, `StatusBar`, `Priority`, `statusLabel()`, `shortPlatform()` — `ui.tsx`, shared visuals.
 
 - `Sidebar({open, onClose})` — Tree navigation, inbox count, “+ New”, Esc to close.
 - `TaskDrawer({taskId, onClose})` — Task detail/edit/comments/activity/delete (with confirmation); resets per task.

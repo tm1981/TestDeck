@@ -21,7 +21,7 @@ npm run dev             # server :3000 + web on next free port from 5173
 ## Tests and checks
 
 ```bash
-npx vitest run          # 83 tests (vitest 5), in-memory SQLite
+npx vitest run          # 84 tests (vitest 5), in-memory SQLite
 npm run typecheck       # core + server + web
 npm run build           # core (incl. migration copy) + server + web
 ```

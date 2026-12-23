@@ -60,7 +60,7 @@ export function Settings() {
       </header>
 
       <section className="card">
-        <h2 className="font-semibold">🔐 Change password</h2>
+        <h2 className="font-semibold">Change password</h2>
         <p className="mt-1 text-sm muted">Stored hashed in the database and takes precedence over <code className="badge">ADMIN_PASSWORD</code> from the environment. Other sessions are signed out.</p>
         <form onSubmit={submitPassword} className="mt-4 grid gap-3 sm:grid-cols-3">
           <div className="field"><label className="field-label">Current password</label>
@@ -74,7 +74,7 @@ export function Settings() {
           </div>
           <div className="sm:col-span-3 flex flex-wrap items-center gap-3">
             <button type="submit" className="btn-primary" disabled={changePassword.isPending}>{changePassword.isPending ? "Updating…" : "Update password"}</button>
-            {pwMsg && <span className={`text-sm ${pwMsg.ok ? "text-emerald-600 dark:text-emerald-400" : "text-red-600 dark:text-red-400"}`}>{pwMsg.ok ? "✅ " : "⚠️ "}{pwMsg.text}</span>}
+            {pwMsg && <span className={`text-sm ${pwMsg.ok ? "text-emerald-600 dark:text-emerald-400" : "text-red-600 dark:text-red-400"}`}>{pwMsg.text}</span>}
           </div>
         </form>
       </section>
@@ -114,12 +114,12 @@ export function Settings() {
               <div className="mt-2 space-y-3">
                 {tree.data.map((p: any) => (
                   <div key={p.id}>
-                    <p className="text-xs font-semibold uppercase tracking-wider muted">{p.icon} {p.name}</p>
+                    <p className="text-xs font-semibold muted">{p.icon} {p.name}</p>
                     <div className="mt-1.5 flex flex-wrap gap-x-5 gap-y-1.5">
                       {p.apps.map((a: any) => (
                         <label key={a.id} className="flex cursor-pointer items-center gap-2 text-sm">
                           <input type="checkbox" className="checkbox" checked={selectedApps.includes(a.id)} onChange={() => toggle(selectedApps, setSelectedApps, a.id)} />
-                          ▸ {a.name}
+                          {a.name}
                         </label>
                       ))}
                     </div>
@@ -133,7 +133,7 @@ export function Settings() {
         {createKey.isError && <p className="mt-2 text-sm text-red-600 dark:text-red-400">{(createKey.error as Error).message}</p>}
         {createdKey && (
           <div className="mt-3 rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm dark:border-amber-500/30 dark:bg-amber-500/10">
-            🔑 <b>New key — shown once, copy it now:</b> <code className="mt-1 block break-all font-mono">{createdKey}</code>
+            <b>New key — shown once, copy it now:</b> <code className="mt-1 block break-all font-mono">{createdKey}</code>
           </div>
         )}
         <div className="mt-4 space-y-2">
@@ -144,7 +144,7 @@ export function Settings() {
               {k.scopeType !== "all" && <span className={k.scopeIds?.length ? "badge" : "badge-red"}>{k.scopeIds?.length ? `${k.scopeIds.length} ${k.scopeType === "apps" ? "app(s)" : "project(s)"}` : "no scope — denied everywhere"}</span>}
               {k.revoked ? <span className="badge-red">revoked</span> : <span className="badge-green">active</span>}
               <span className="text-xs muted">last used: {k.lastUsedAt ? new Date(k.lastUsedAt).toLocaleString() : "never"}</span>
-              {!k.revoked && <button className="btn-danger btn-sm ml-auto" onClick={() => revoke.mutate(k.id)}>Revoke</button>}
+              {!k.revoked && <button className="btn-danger-quiet btn-sm ml-auto" onClick={() => revoke.mutate(k.id)}>Revoke</button>}
             </div>
           ))}
           {!keys.data?.length && <p className="text-sm muted">No API keys yet.</p>}
@@ -152,26 +152,20 @@ export function Settings() {
       </section>
 
       <section className="card">
-        <h2 className="font-semibold">Projects, apps &amp; targets</h2>
-        <p className="mt-1 text-sm muted">Manage hierarchy via the REST API (e.g. POST /api/v1/projects, POST /api/v1/projects/&lt;slug&gt;/apps) or the curl examples in AGENTS.md.</p>
-        <div className="mt-3 flex flex-wrap gap-2">{projects.data?.map((p: any) => <span key={p.id} className="badge">{p.icon} {p.name} <span className="muted">({p.slug})</span></span>)}</div>
-      </section>
-
-      <section className="card">
         <h2 className="font-semibold">Export / import JSON</h2>
         <div className="mt-3 flex flex-wrap gap-2">
           <button className="btn-primary" onClick={doExport}>Export JSON</button>
-          <button className="btn-ghost" disabled={!exportText} onClick={doImport}>Import from textarea</button>
-          <a className="btn-ghost" href="/api/v1/admin/backup">⬇ Download DB backup</a>
+          <button className="btn-ghost" disabled={!exportText} onClick={doImport}>Import the text below</button>
+          <a className="btn-ghost" href="/api/v1/admin/backup">Download DB backup</a>
         </div>
         {dataMsg && <p className="mt-2 text-sm muted">{dataMsg}</p>}
         {importReport && (importReport.skipped.length || importReport.errors.length) && (
           <div className="mt-2 max-h-40 space-y-1 overflow-auto rounded-xl border border-zinc-200 p-3 text-xs dark:border-white/10">
-            {importReport.errors.map((e, i) => <p key={`err-${i}`} className="text-red-600 dark:text-red-400">❌ {e}</p>)}
-            {importReport.skipped.map((s, i) => <p key={`skip-${i}`} className="muted">⏭ {s}</p>)}
+            {importReport.errors.map((e, i) => <p key={`err-${i}`} className="text-red-600 dark:text-red-400">{e}</p>)}
+            {importReport.skipped.map((s, i) => <p key={`skip-${i}`} className="muted">Skipped: {s}</p>)}
           </div>
         )}
-        <textarea className="input mt-3 font-mono text-xs" rows={10} value={exportText} onChange={(e) => setExportText(e.target.value)} placeholder="Exported JSON appears here; paste JSON and Import." />
+        <textarea className="input mt-3 font-mono text-xs" rows={10} value={exportText} onChange={(e) => setExportText(e.target.value)} placeholder="Exported JSON appears here. To import, paste JSON here first." />
       </section>
     </div>
   );
